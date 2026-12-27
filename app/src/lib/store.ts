@@ -2,11 +2,10 @@ import { useSyncExternalStore } from 'react';
 import { sb, BUCKET } from './supabase';
 
 export type Col = 'info' | 'items' | 'records' | 'evidence' | 'timeline' | 'courses';
-export type Role = 'loading' | 'out' | 'none' | 'teacher' | 'reviewer' | 'error';
+export type Role = 'loading' | 'out' | 'none' | 'teacher' | 'error';
 export interface ItemDoc { mid?: number | null; fin?: number | null; status?: string; desc?: string; note?: string; updatedAt?: number }
 export interface Evidence { id: string; title: string; path?: string; type?: string; size?: number; url?: string; cat?: string; tags?: string[]; date?: string; desc?: string; items?: string[]; createdAt?: number; deletedAt?: number; updatedAt?: number }
 export interface Rec { id: string; item: string; v: Record<string, string>; createdAt?: number }
-export interface Review { items?: Record<string, { mid?: number | null; fin?: number | null; note?: string }>; pos?: string; rec?: string; updatedAt?: number }
 type Doc = Record<string, any>;
 type Data = Record<Col, Record<string, Doc>>;
 const empty = (): Data => ({ info: {}, items: {}, records: {}, evidence: {}, timeline: {}, courses: {} });
@@ -14,7 +13,7 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 
 /* حفظ تلقائي: كل تعديل يظهر فورًا، ويُكتب محليًا، ثم يُدمج في قاعدة البيانات حقلًا حقلًا بعد توقف الكتابة. */
 class Store {
-  data = empty(); review: Review = {}; role: Role = 'loading'; uid = ''; email = ''; owner = ''; recovery = false;
+  data = empty(); role: Role = 'loading'; uid = ''; email = ''; owner = ''; recovery = false;
   state: 'idle' | 'saving' | 'saved' | 'error' = 'idle'; err = '';
   private pend: Record<string, Doc> = {}; private busy: Record<string, boolean> = {}; private timers: Record<string, number> = {};
   private subs = new Set<() => void>(); version = 0;
@@ -37,24 +36,19 @@ class Store {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (this.ready) this.pull(); } else this.flushAll(); });
     addEventListener('beforeunload', e => { if (this.dirty) { this.flushAll(); e.preventDefault(); } });
   }
-  get ready() { return this.role === 'teacher' || this.role === 'reviewer'; }
+  get ready() { return this.role === 'teacher'; }
   get dirty() { return Object.keys(this.pend).length > 0 || Object.keys(this.busy).length > 0; }
 
   async load() {
-    if (!this.uid) { this.role = 'out'; this.data = empty(); this.review = {}; this.pend = {}; this.emit(); return; }
+    if (!this.uid) { this.role = 'out'; this.data = empty(); this.pend = {}; this.emit(); return; }
     this.role = 'loading'; this.emit();
     const uid = this.uid, { data, error } = await sb.rpc('pf_role');
     if (uid !== this.uid) return;
     if (error) { this.role = 'error'; this.emit(); return; }
-    if (data === 'none') { this.role = 'none'; this.emit(); return; }
+    if (data !== 'teacher') { this.role = 'none'; this.emit(); return; }
     this.owner = uid;
-    if (data === 'reviewer') {
-      const a = await sb.from('pf_access').select('owner').eq('reviewer', uid).order('claimed_at', { ascending: false }).limit(1);
-      if (a.error || !a.data.length) { this.role = 'error'; this.emit(); return; }
-      this.owner = a.data[0].owner;
-    }
     try { this.pend = JSON.parse(localStorage.getItem(this.key) || '{}'); } catch { this.pend = {}; }
-    if (await this.pull()) { this.role = data as Role; this.retry(); } else this.role = 'error';
+    if (await this.pull()) { this.role = 'teacher'; this.retry(); } else this.role = 'error';
     this.emit();
   }
   async pull() {
@@ -65,24 +59,15 @@ class Store {
       q.data.forEach(d => { next[d.col as Col][d.id] = { ...d.data, updatedAt: Date.parse(d.updated_at) }; });
       if (q.data.length < size) break;
     }
-    const r = await sb.from('pf_reviews').select('data,updated_at').eq('owner', this.owner).order('updated_at', { ascending: false }).limit(1);
-    if (r.error) return false;
-    let rv: Review = r.data[0] ? { ...r.data[0].data, updatedAt: Date.parse(r.data[0].updated_at) } : {};
-    for (const p in this.pend) { if (p === 'review') rv = { ...rv, ...this.pend[p] }; else { const [c, id] = p.split('/'); next[c as Col][id] = { ...next[c as Col][id], ...this.pend[p] }; } }
+    for (const p in this.pend) { const [c, id] = p.split('/'); next[c as Col][id] = { ...next[c as Col][id], ...this.pend[p] }; }
     // ما كُتب أثناء القراءة أحدث مما وصل
     if (Object.keys(this.busy).length) return true;
-    this.data = next; this.review = rv; this.emit(); return true;
+    this.data = next; this.emit(); return true;
   }
 
   save(col: Col, id: string, patch: Doc, wait = 700) {
-    if (this.role !== 'teacher') return;
     this.data[col] = { ...this.data[col], [id]: { ...this.data[col][id], ...patch, updatedAt: Date.now() } };
     this.stage(col + '/' + id, patch, wait);
-  }
-  saveReview(patch: Review, wait = 700) {
-    if (this.role !== 'reviewer') return;
-    this.review = { ...this.review, ...patch, updatedAt: Date.now() };
-    this.stage('review', { ...this.review }, wait);
   }
   private stage(p: string, patch: Doc, wait: number) { this.pend[p] = { ...this.pend[p], ...patch }; this.keep(); this.queue(p, wait); this.emit(); }
   private keep() { try { if (Object.keys(this.pend).length) localStorage.setItem(this.key, JSON.stringify(this.pend)); else localStorage.removeItem(this.key); } catch { /* التخزين المحلي غير متاح */ } }
@@ -90,9 +75,7 @@ class Store {
   private async flush(p: string, tries = 0): Promise<void> {
     if (this.busy[p] || !this.pend[p]) return;
     const patch = this.pend[p]; delete this.pend[p]; this.busy[p] = true;
-    let error;
-    if (p === 'review') { const { updatedAt: _, ...data } = patch; ({ error } = await sb.from('pf_reviews').upsert({ owner: this.owner, reviewer: this.uid, data, updated_at: new Date().toISOString() })); }
-    else { const [col, id] = p.split('/'); ({ error } = await sb.rpc('pf_patch', { p_col: col, p_id: id, p_patch: patch })); }
+    const [col, id] = p.split('/'), { error } = await sb.rpc('pf_patch', { p_col: col, p_id: id, p_patch: patch });
     delete this.busy[p];
     if (error) {
       this.pend[p] = { ...patch, ...this.pend[p] }; this.keep();

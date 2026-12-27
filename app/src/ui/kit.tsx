@@ -81,4 +81,3 @@ export const Num = ({ v }: { v: string | number }) => {
   useEffect(() => { const e = r.current!; if (!n || calm()) { e.textContent = String(v); return; } const o = { x: 0 }, d = String(v).includes('.') ? 1 : 0, t = gsap.to(o, { x: n, duration: 1, ease: 'power2.out', onUpdate: () => { e.textContent = o.x.toFixed(d); }, onComplete: () => { e.textContent = String(v); } }); return () => { t.kill(); }; }, [v]);
   return <b ref={r}>{v}</b>;
 };
-export const noteOf = (id: string) => store.review.items?.[id];

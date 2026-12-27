@@ -6,13 +6,12 @@ import { store, useStore } from './lib/store';
 import { electrons, fold } from './lib/calc';
 import { FlatAtom, secHref, secName } from './ui/Atom';
 import { Icon, Modal, Notices, calm } from './ui/kit';
-import { Auth, Join, NewPassword } from './pages/Auth';
+import { Auth, NotOwner, NewPassword } from './pages/Auth';
 import Home from './pages/Home';
 import Profile from './pages/Profile';
 import SectionPage from './pages/Section';
 import ItemPage from './pages/Item';
 import Library from './pages/Library';
-import Review from './pages/Review';
 const Analytics = lazy(() => import('./pages/Analytics')), Reports = lazy(() => import('./pages/Reports'));
 
 const useHash = () => { const [h, set] = useState(location.hash.slice(1)); useEffect(() => { const f = () => set(location.hash.slice(1)); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []); return h; };
@@ -32,10 +31,9 @@ function page(h: string) {
   if (k === 'evidence') return { nav: k, el: <Library sec={s && a} key={a} /> };
   if (k === 'analytics') return { nav: k, el: <Analytics /> };
   if (k === 'reports') return { nav: k, el: <Reports sec={s && a} key={a} /> };
-  if (k === 'review') return { nav: k, el: <Review /> };
   return { nav: 'home', el: <Home /> };
 }
-const LINKS = [['evidence', 'box', 'مركز الشواهد'], ['analytics', 'chart', 'التحليلات'], ['reports', 'doc', 'التقارير والطباعة'], ['review', 'check', 'مراجعة المديرة']];
+const LINKS = [['evidence', 'box', 'مركز الشواهد'], ['analytics', 'chart', 'التحليلات'], ['reports', 'doc', 'التقارير والطباعة']];
 
 function Finder({ close }: { close: () => void }) {
   const [q, set] = useState(''), all = [...ELEMENTS.map(x => [secHref(x.n), secName(x.n), 'قسم']), ...ORDER.map(i => ['#i-' + i, ITEMS[i].t, ITEMS[i].s.t]), ...PAGES.map((p, i) => ['#p-' + (i + 1), p.t, 'البيانات المهنية']), ...LINKS.map(l => ['#' + l[0], l[2], '']), ...Object.entries(store.data.evidence).filter(([, e]) => !e.deletedAt).map(([, e]) => [e.items?.[0] ? '#i-' + e.items[0] : '#evidence', e.title, 'شاهد'])];
@@ -58,11 +56,11 @@ function Shell() {
         {LINKS.map(l => <a key={l[0]} href={'#' + l[0]} aria-current={cur(l[0])} title={l[2]}><Icon n={l[1]} /><span>{l[2]}</span></a>)}</nav></aside><div id="shade" onClick={() => setOpen(false)} />
     <div id="page"><header id="top"><button className="ib" onClick={toggle} aria-label="إظهار القائمة أو طيّها" aria-expanded={open || !rail}><Icon n="side" /></button><button className="findb" onClick={() => setFind(true)}><Icon n="search" /><span>ابحثي عن بند أو شاهد</span></button>
       <button className={'save ' + s.state} disabled={s.state !== 'error'} onClick={store.retry} aria-live="polite" title={s.err}><i />{{ idle: '', saving: 'جارٍ الحفظ', saved: 'محفوظ', error: 'لم يُحفظ. إعادة المحاولة' }[s.state]}</button><button className="mini out" onClick={() => store.signOut()}>خروج</button></header>
-      <main id="main" ref={main} tabIndex={-1}>{s.role === 'reviewer' && nav !== 'review' && <p className="note">تتصفحين ملف {store.data.info.profile?.name || 'المعلمة'} بصلاحية المراجعة. <a href="#review">اكتبي تقديراتك من هنا</a>.</p>}<Guard k={h}><Suspense fallback={<Wait t="تُفتح الصفحة…" />}>{view}</Suspense></Guard></main></div>
+      <main id="main" ref={main} tabIndex={-1}><Guard k={h}><Suspense fallback={<Wait t="تُفتح الصفحة…" />}>{view}</Suspense></Guard></main></div>
     <nav id="tabs" aria-label="تنقل سريع"><a href="#home" aria-current={cur('home')}><Icon n="home" />الرئيسية</a><a href="#evidence" aria-current={cur('evidence')}><Icon n="box" />الشواهد</a><button className="core" onClick={() => setOpen(!open)} aria-expanded={open}><b dir="ltr">{ELEMENTS.find(x => x.n === nav)?.sym || 'Mg'}</b>الأقسام</button><a href="#analytics" aria-current={cur('analytics')}><Icon n="chart" />التحليلات</a><a href="#reports" aria-current={cur('reports')}><Icon n="doc" />التقارير</a></nav>
     {find && <Finder close={() => setFind(false)} />}</div>;
 }
 export default function App() {
   const s = useStore();
-  return <>{s.recovery ? <NewPassword /> : s.role === 'loading' ? <Wait /> : s.role === 'out' ? <Auth /> : s.role === 'none' ? <Join /> : s.role === 'error' ? <div className="wait"><FlatAtom e={Array(12).fill(0)} /><p>تعذر الوصول إلى البيانات. تحققي من الاتصال.</p><button className="btn" onClick={() => store.load()}>إعادة المحاولة</button></div> : <Shell />}<Notices /></>;
+  return <>{s.recovery ? <NewPassword /> : s.role === 'loading' ? <Wait /> : s.role === 'out' ? <Auth /> : s.role === 'none' ? <NotOwner /> : s.role === 'error' ? <div className="wait"><FlatAtom e={Array(12).fill(0)} /><p>تعذر الوصول إلى البيانات. تحققي من الاتصال.</p><button className="btn" onClick={() => store.load()}>إعادة المحاولة</button></div> : <Shell />}<Notices /></>;
 }

@@ -1,7 +1,6 @@
 import { SECTIONS, ORDER, SCALE, PAGES, secIds, type Section, type Period } from '../data/structure';
 import { store, type Evidence, type ItemDoc, type Rec } from './store';
 
-export type Src = 'self' | 'lead';
 export const profile = () => store.data.info.profile || {};
 export const report = () => store.data.info.report || {};
 export const item = (id: string): ItemDoc => store.data.items[id] || {};
@@ -11,16 +10,16 @@ export const timeline = () => Object.entries(store.data.timeline).map(([id, t]) 
 export const courses = () => Object.entries(store.data.courses).map(([id, t]) => ({ ...t, id }) as { id: string; title: string; org?: string; hours?: string; date?: string }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
 const mean = (v: number[]) => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-export const val = (id: string, p: Period, src: Src = 'self') => { const v = (src === 'lead' ? store.review.items?.[id] : item(id))?.[p]; return v && v >= 1 && v <= 5 ? v : null; };
-export const latest = (id: string, src: Src = 'self') => val(id, 'fin', src) ?? val(id, 'mid', src);
-export function secAvg(s: Section, p: Period | 'latest', src: Src = 'self') {
-  const ids = secIds(s), v = ids.map(i => p === 'latest' ? latest(i, src) : val(i, p, src)).filter((x): x is number => !!x);
+export const val = (id: string, p: Period) => { const v = item(id)[p]; return v && v >= 1 && v <= 5 ? v : null; };
+export const latest = (id: string) => val(id, 'fin') ?? val(id, 'mid');
+export function secAvg(s: Section, p: Period | 'latest') {
+  const ids = secIds(s), v = ids.map(i => p === 'latest' ? latest(i) : val(i, p)).filter((x): x is number => !!x);
   return { avg: mean(v), rated: v.length, total: ids.length };
 }
 /* المتوسط الموزون على العناصر التي قُيّم منها بند واحد على الأقل */
-export function total(p: Period | 'latest', src: Src = 'self') {
+export function total(p: Period | 'latest') {
   let sum = 0, w = 0, rated = 0;
-  SECTIONS.forEach(s => { const a = secAvg(s, p, src); rated += a.rated; if (a.avg) { sum += a.avg * s.w; w += s.w; } });
+  SECTIONS.forEach(s => { const a = secAvg(s, p); rated += a.rated; if (a.avg) { sum += a.avg * s.w; w += s.w; } });
   return { avg: w ? sum / w : null, pct: w ? sum / w / 5 * 100 : null, rated, total: ORDER.length };
 }
 export const status = (id: string) => item(id).status || 'none';
