@@ -17,12 +17,13 @@ export function Auth() {
     if (r.error) return setM(say(r.error.message));
     if (mode === 'reset') setM('أُرسل رابط إعادة التعيين إلى بريدك. افتحيه من هذا الجهاز نفسه.');
   };
-  return <Wrap><h1>ملف الأداء المهني</h1><p className="lead">{mode === 'in' ? 'سجّلي الدخول لفتح ملفك.' : 'اكتبي بريدك لنرسل رابط تعيين كلمة مرور جديدة.'}</p>
+  return <Wrap><h1>ملف الأداء المهني</h1><p className="lead">{mode === 'in' ? 'الدخول لصاحبة الملف وحدها. للاطلاع على الملف افتحوا رابط المشاركة الذي أرسلته المعلمة.' : 'اكتبي بريدك لنرسل رابط تعيين كلمة مرور جديدة.'}</p>
     <form onSubmit={go}><div className="fld"><label htmlFor="em">البريد الإلكتروني</label><input id="em" type="email" dir="ltr" autoComplete="email" required value={email} onChange={e => setE(e.target.value)} /></div>
       {mode !== 'reset' && <div className="fld"><label htmlFor="pw">كلمة المرور</label><input id="pw" type="password" dir="ltr" autoComplete="current-password" required value={pw} onChange={e => setP(e.target.value)} /></div>}
       <p className="msg" role="status">{msg}</p><button className="btn gold" disabled={busy}>{busy ? 'لحظة…' : mode === 'in' ? 'تسجيل الدخول' : 'إرسال الرابط'}</button></form>
     <div className="alt">{mode !== 'in' && <button onClick={() => { setMode('in'); setM(''); }}>لدي حساب</button>}{mode === 'in' && <button onClick={() => { setMode('reset'); setM(''); }}>نسيت كلمة المرور</button>}</div></Wrap>;
 }
+export const BadLink = () => <Wrap><h1>هذا الرابط لا يعمل</h1><p className="lead">أُوقف الرابط أو نُسخ ناقصًا. اطلبوا من المعلمة رابطًا جديدًا.</p></Wrap>;
 export const NotOwner = () => <Wrap><h1>هذا الحساب ليس صاحب الملف</h1><p className="lead">دخلتِ بالبريد {store.email}. الملف يفتح بحساب المعلمة وحده.</p><button className="btn gold" onClick={() => store.signOut()}>الدخول ببريد آخر</button></Wrap>;
 export function NewPassword() {
   const [p, setP] = useState(''), [m, setM] = useState('');

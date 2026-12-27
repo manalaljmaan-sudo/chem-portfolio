@@ -43,16 +43,16 @@ export default function Home() {
       <dl className="key"><div><dt>الأداء العام من 5</dt><dd><Num v={f1(cur.avg)} /><small>{cur.avg ? `${grade(cur.avg)}، ${n.avg ? 'المراجعة النهائية' : 'المراجعة النصف سنوية'}` : 'لم يُقيّم بعد'}</small></dd></div><div><dt>نسبة الإنجاز</dt><dd><Num v={Math.round(progress() * 100)} /><i>%</i><small>{d} من {ORDER.length} بندًا مكتملًا</small></dd></div></dl>
       {on && next && <div className="cta"><a className="btn gold" href={'#i-' + next}>{doing.length || d ? 'أكملي من حيث توقفتِ' : 'ابدئي بأول بند'}</a><a className="btn ghost" href="#p-1">البيانات المهنية</a></div>}</div>
       <Atom e={electrons()} />
-      <p className="cap">ذرة مغنيسيوم: اثنا عشر إلكترونًا، لكل قسم إلكترون. يذهّب الإلكترون حين يكتمل قسمه. المسي أي إلكترون لفتح قسمه.</p></section>
+      <p className="cap">ذرة مغنيسيوم: اثنا عشر إلكترونًا، لكل قسم إلكترون. يذهّب الإلكترون حين يكتمل قسمه. يفتح لمس أي إلكترون قسمه.</p></section>
 
     <section className="wrap tablew"><PeriodicTable gap={<><h2>الجدول الدوري لملفك</h2><p>كل قسم عنصر. العدد أعلى الخلية عدده الذري، وبجانبه متوسط تقديره، ويرتفع اللون بقدر ما اكتمل من بنوده.</p></>}
       tail={<nav aria-label="أدوات الملف"><a href="#evidence"><Icon n="box" /><b>مركز الشواهد</b><small>{ev.length ? plural(ev.length, 'شاهد واحد', 'شاهدان', 'شواهد', 'شاهدًا') : 'فارغ'}</small></a><a href="#analytics"><Icon n="chart" /><b>التحليلات</b><small>نقاط القوة والتحسين</small></a><a href="#reports"><Icon n="doc" /><b>التقارير</b><small>PDF والنموذج الرسمي</small></a></nav>} /></section>
 
-    <section className="wrap duo"><div><h2>ما تبقّى</h2>{tasks.length ? <ul className="tasks">{tasks.map(t => <li key={t.t}><a href={t.h}><i /><div><b>{t.t}</b><small>{t.s}</small></div><Icon n="fwd" /></a></li>)}</ul> : <Empty>{d ? 'لا مهام معلّقة الآن.' : 'لا مهام معلّقة. ابدئي بأي بند، وستظهر هنا خطوته التالية.'}</Empty>}</div>
+    <section className={on ? 'wrap duo' : 'wrap'}>{on && <div><h2>ما تبقّى</h2>{tasks.length ? <ul className="tasks">{tasks.map(t => <li key={t.t}><a href={t.h}><i /><div><b>{t.t}</b><small>{t.s}</small></div><Icon n="fwd" /></a></li>)}</ul> : <Empty>{d ? 'لا مهام معلّقة الآن.' : 'لا مهام معلّقة. ابدئي بأي بند، وستظهر هنا خطوته التالية.'}</Empty>}</div>}
       <div><div className="hd"><h2>آخر الشواهد</h2>{ev.length > 0 && <a href="#evidence">كل الشواهد</a>}</div>{ev.length ? <ul className="recent">{ev.slice(0, 5).map(e => <li key={e.id}><button onClick={() => setPv(e)}><Thumb e={e} /><span><b>{e.title}</b><small>{[e.items?.[0] && ITEMS[e.items[0]]?.t, dt(e.date)].filter(Boolean).join('، ')}</small></span></button></li>)}</ul> : <Empty>{on ? <>لم يُضف شاهد بعد. ارفعي أول ملف من <a href="#evidence">مركز الشواهد</a>.</> : 'لم يُضف شاهد بعد.'}</Empty>}</div></section>
 
     <section className="wrap"><div className="hd"><h2>الخط الزمني للإنجازات</h2>{on && <button className="btn line" onClick={() => setEd('')}><Icon n="plus" />إضافة إنجاز</button>}</div>
-      {tl.length ? <ol className="tl"><i className="grow" />{tl.map(t => <li key={t.id}><time>{dt(t.date)}</time><div><h3>{t.title}</h3>{t.desc && <p>{t.desc}</p>}{on && <button className="mini" onClick={() => setEd(t.id)}>تعديل</button>}</div></li>)}</ol> : <Empty>لم يُسجل إنجاز بعد. ابدئي بآخر جائزة أو مبادرة، وترتبها المنصة حسب تاريخها.</Empty>}</section>
+      {tl.length ? <ol className="tl"><i className="grow" />{tl.map(t => <li key={t.id}><time>{dt(t.date)}</time><div><h3>{t.title}</h3>{t.desc && <p>{t.desc}</p>}{on && <button className="mini" onClick={() => setEd(t.id)}>تعديل</button>}</div></li>)}</ol> : <Empty>{on ? 'لم يُسجل إنجاز بعد. ابدئي بآخر جائزة أو مبادرة، وترتبها المنصة حسب تاريخها.' : 'لم يُسجل إنجاز بعد.'}</Empty>}</section>
     {ed !== null && <EntryForm col="timeline" id={ed || undefined} close={() => setEd(null)} />}{pv && <Preview e={pv} close={() => setPv(null)} />}
   </div>;
 }

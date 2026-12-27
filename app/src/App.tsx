@@ -5,8 +5,9 @@ import { ELEMENTS, el } from './data/chem';
 import { store, useStore } from './lib/store';
 import { electrons, fold } from './lib/calc';
 import { FlatAtom, secHref, secName } from './ui/Atom';
+import { Share } from './ui/Share';
 import { Icon, Modal, Notices, calm } from './ui/kit';
-import { Auth, NotOwner, NewPassword } from './pages/Auth';
+import { Auth, BadLink, NotOwner, NewPassword } from './pages/Auth';
 import Home from './pages/Home';
 import Profile from './pages/Profile';
 import SectionPage from './pages/Section';
@@ -41,7 +42,7 @@ function Finder({ close }: { close: () => void }) {
   return <Modal title="البحث في الملف" close={close}><div className="srch"><Icon n="search" /><input type="search" autoFocus value={q} onChange={e => set(e.target.value)} placeholder="بند أو قسم أو شاهد" aria-label="بحث" onKeyDown={e => { if (e.key === 'Enter' && r[0]) { location.hash = r[0][0]; close(); } }} /></div><div className="found">{r.map((x, i) => <a key={i} href={x[0]} onClick={close}>{x[1]}<small>{x[2]}</small></a>)}{!r.length && <p className="sub">لا نتيجة. جرّبي كلمة أقصر.</p>}</div></Modal>;
 }
 function Shell() {
-  const s = useStore(), h = useHash(), { nav, el: view } = page(h), [open, setOpen] = useState(false), [rail, setRail] = useState(() => { try { return !!localStorage.getItem('chem-rail'); } catch { return false; } }), [find, setFind] = useState(false), main = useRef<HTMLElement>(null), e = electrons(), first = useRef(true);
+  const s = useStore(), h = useHash(), { nav, el: view } = page(h), [open, setOpen] = useState(false), [rail, setRail] = useState(() => { try { return !!localStorage.getItem('chem-rail'); } catch { return false; } }), [find, setFind] = useState(false), [share, setShare] = useState(false), owner = s.role === 'teacher', main = useRef<HTMLElement>(null), e = electrons(), first = useRef(true);
   useLayoutEffect(() => {
     scrollTo(0, 0); setOpen(false); if (first.current) { first.current = false; return; } main.current?.focus({ preventScroll: true });
     if (nav === 'home' || calm()) return; const t = gsap.fromTo(main.current, { opacity: 0 }, { opacity: 1, duration: .22, ease: 'power1.out', clearProps: 'opacity' }); return () => { t.kill(); gsap.set(main.current, { clearProps: 'opacity' }); };
@@ -55,12 +56,12 @@ function Shell() {
         {ELEMENTS.map((x, i) => <a key={x.n} href={secHref(x.n)} aria-current={cur(x.n)} title={secName(x.n)}><b className={'chip' + (e[i] >= 1 ? ' full' : '')} dir="ltr" style={{ ['--p' as any]: e[i] }}>{el(x.n).sym}</b><span>{secName(x.n)}</span></a>)}<hr />
         {LINKS.map(l => <a key={l[0]} href={'#' + l[0]} aria-current={cur(l[0])} title={l[2]}><Icon n={l[1]} /><span>{l[2]}</span></a>)}</nav></aside><div id="shade" onClick={() => setOpen(false)} />
     <div id="page"><header id="top"><button className="ib" onClick={toggle} aria-label="إظهار القائمة أو طيّها" aria-expanded={open || !rail}><Icon n="side" /></button><button className="findb" onClick={() => setFind(true)}><Icon n="search" /><span>ابحثي عن بند أو شاهد</span></button>
-      <button className={'save ' + s.state} disabled={s.state !== 'error'} onClick={store.retry} aria-live="polite" title={s.err}><i />{{ idle: '', saving: 'جارٍ الحفظ', saved: 'محفوظ', error: 'لم يُحفظ. إعادة المحاولة' }[s.state]}</button><button className="mini out" onClick={() => store.signOut()}>خروج</button></header>
+      {owner && <button className={'save ' + s.state} disabled={s.state !== 'error'} onClick={store.retry} aria-live="polite" title={s.err}><i />{{ idle: '', saving: 'جارٍ الحفظ', saved: 'محفوظ', error: 'لم يُحفظ. إعادة المحاولة' }[s.state]}</button>}{owner ? <><button className="btn sharb" onClick={() => setShare(true)}><Icon n="link" />مشاركة</button><button className="mini out" onClick={() => store.signOut()}>خروج</button></> : <span className="ro">للاطلاع فقط</span>}</header>
       <main id="main" ref={main} tabIndex={-1}><Guard k={h}><Suspense fallback={<Wait t="تُفتح الصفحة…" />}>{view}</Suspense></Guard></main></div>
     <nav id="tabs" aria-label="تنقل سريع"><a href="#home" aria-current={cur('home')}><Icon n="home" />الرئيسية</a><a href="#evidence" aria-current={cur('evidence')}><Icon n="box" />الشواهد</a><button className="core" onClick={() => setOpen(!open)} aria-expanded={open}><b dir="ltr">{ELEMENTS.find(x => x.n === nav)?.sym || 'Mg'}</b>الأقسام</button><a href="#analytics" aria-current={cur('analytics')}><Icon n="chart" />التحليلات</a><a href="#reports" aria-current={cur('reports')}><Icon n="doc" />التقارير</a></nav>
-    {find && <Finder close={() => setFind(false)} />}</div>;
+    {share && <Share close={() => setShare(false)} />}{find && <Finder close={() => setFind(false)} />}</div>;
 }
 export default function App() {
   const s = useStore();
-  return <>{s.recovery ? <NewPassword /> : s.role === 'loading' ? <Wait /> : s.role === 'out' ? <Auth /> : s.role === 'none' ? <NotOwner /> : s.role === 'error' ? <div className="wait"><FlatAtom e={Array(12).fill(0)} /><p>تعذر الوصول إلى البيانات. تحققي من الاتصال.</p><button className="btn" onClick={() => store.load()}>إعادة المحاولة</button></div> : <Shell />}<Notices /></>;
+  return <>{s.recovery ? <NewPassword /> : s.role === 'loading' ? <Wait /> : s.role === 'out' ? <Auth /> : s.role === 'none' ? <NotOwner /> : s.role === 'badlink' ? <BadLink /> : s.role === 'error' ? <div className="wait"><FlatAtom e={Array(12).fill(0)} /><p>تعذر الوصول إلى البيانات. تحققي من الاتصال.</p><button className="btn" onClick={() => store.load()}>إعادة المحاولة</button></div> : <Shell />}<Notices /></>;
 }

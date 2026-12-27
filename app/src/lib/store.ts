@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import { sb, BUCKET } from './supabase';
+import { sb, BUCKET, shareCode } from './supabase';
 
 export type Col = 'info' | 'items' | 'records' | 'evidence' | 'timeline' | 'courses';
-export type Role = 'loading' | 'out' | 'none' | 'teacher' | 'error';
+export type Role = 'loading' | 'out' | 'none' | 'teacher' | 'viewer' | 'badlink' | 'error';
 export interface ItemDoc { mid?: number | null; fin?: number | null; status?: string; desc?: string; note?: string; updatedAt?: number }
 export interface Evidence { id: string; title: string; path?: string; type?: string; size?: number; url?: string; cat?: string; tags?: string[]; date?: string; desc?: string; items?: string[]; createdAt?: number; deletedAt?: number; updatedAt?: number }
 export interface Rec { id: string; item: string; v: Record<string, string>; createdAt?: number }
@@ -24,6 +24,7 @@ class Store {
   private get key() { return 'chem-portfolio-pending-' + this.uid; }
 
   boot() {
+    if (shareCode) { this.loadShared(); return; }
     sb.auth.onAuthStateChange((ev, session) => {
       if (ev === 'PASSWORD_RECOVERY') this.recovery = true;
       const id = session?.user.id || '';
@@ -36,10 +37,20 @@ class Store {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (this.ready) this.pull(); } else this.flushAll(); });
     addEventListener('beforeunload', e => { if (this.dirty) { this.flushAll(); e.preventDefault(); } });
   }
-  get ready() { return this.role === 'teacher'; }
+  get ready() { return this.role === 'teacher' || this.role === 'viewer'; }
   get dirty() { return Object.keys(this.pend).length > 0 || Object.keys(this.busy).length > 0; }
 
+  /* وضع الاطلاع: قراءة فقط عبر رابط المشاركة، بلا حساب */
+  async loadShared() {
+    this.role = 'loading'; this.emit();
+    const { data, error } = await sb.functions.invoke('pf-share', { body: { code: shareCode } });
+    if (error) { this.role = (error as { context?: Response }).context?.status === 404 ? 'badlink' : 'error'; this.emit(); return; }
+    const next = empty(); (data.docs as { col: Col; id: string; data: Doc; updated_at: string }[]).forEach(d => { next[d.col][d.id] = { ...d.data, updatedAt: Date.parse(d.updated_at) }; });
+    Object.entries<string>(data.urls).forEach(([p, u]) => urls.set(p, { at: Date.now() + 5 * 3600e3, p: Promise.resolve(u) }));
+    this.data = next; this.role = 'viewer'; this.emit();
+  }
   async load() {
+    if (shareCode) return this.loadShared();
     if (!this.uid) { this.role = 'out'; this.data = empty(); this.pend = {}; this.emit(); return; }
     this.role = 'loading'; this.emit();
     const uid = this.uid, { data, error } = await sb.rpc('pf_role');
@@ -66,6 +77,7 @@ class Store {
   }
 
   save(col: Col, id: string, patch: Doc, wait = 700) {
+    if (this.role !== 'teacher') return;
     this.data[col] = { ...this.data[col], [id]: { ...this.data[col][id], ...patch, updatedAt: Date.now() } };
     this.stage(col + '/' + id, patch, wait);
   }

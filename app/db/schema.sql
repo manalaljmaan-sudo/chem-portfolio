@@ -93,3 +93,18 @@ create policy pf_files_delete on storage.objects for delete to authenticated usi
 revoke execute on function public.pf_claim(text, text) from authenticated;
 revoke insert (code) on public.pf_access from authenticated;
 revoke insert, update on public.pf_reviews from authenticated;
+
+-- رابط الاطلاع للجهة المقيِّمة: رمز واحد لكل ملف، تقرؤه دالة pf-share وحدها
+create table public.pf_shares (
+  owner uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  code text not null unique check (code ~ '^[a-z0-9]{24,64}$'),
+  created_at timestamptz not null default now()
+);
+alter table public.pf_shares enable row level security;
+revoke all on public.pf_shares from anon, authenticated;
+grant select, delete on public.pf_shares to authenticated;
+grant insert (code) on public.pf_shares to authenticated;
+create policy pf_shares_read on public.pf_shares for select to authenticated using (owner = (select auth.uid()));
+create policy pf_shares_insert on public.pf_shares for insert to authenticated with check (owner = (select auth.uid()) and (select pf_private.is_teacher()));
+create policy pf_shares_delete on public.pf_shares for delete to authenticated using (owner = (select auth.uid()));
+grant select on public.pf_shares, public.pf_docs to service_role;
