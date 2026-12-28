@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { ITEMS } from '../data/structure';
-import { el } from '../data/chem';
+import { ORB } from '../ui/Looks';
+import { Scholar, Tile } from '../ui/Tile';
 import { DOCS, back, type DocInfo } from '../data/docs';
 import { PLANS } from '../data/plans';
 import { KINDS, WAITS, type Wait } from '../data/standby';
@@ -94,9 +95,9 @@ function Extra({ k, item, empty }: { k: string; item: string; empty?: string }) 
 }
 function Waits() {
   useStore(); const [k, set] = useState(''), l = WAITS.filter(w => !k || w.k === k);
-  return <><Sec t="ملخص التقرير"><p>أستثمر حصص الانتظار في برامج قصيرة تنفع الطالبات بدل أن تمر دون نشاط: تدريب على نافس، وتطبيقات في الكيمياء، وبرامج وطنية وثقافية وقيمية. يوثّق التقرير الحصص من 21 ربيع الأول إلى 5 جمادى الآخرة 1448هـ.</p><Nums l={[[WAITS.length, 'حصة انتظار مفعّلة'], [new Set(WAITS.map(w => w.c)).size, 'فصول'], [WAITS.reduce((a, w) => a + w.a, 0), 'مجموع الحضور', 'في كل الحصص']]} /></Sec>
-    <Sec t="تقارير الحصص"><p className="sub">اضغطي على أي حصة لتفتحي تقريرها.</p><div className="dtabs" role="group" aria-label="نوع البرنامج" style={{ marginTop: 12 }}>{['', ...KINDS].map(x => <button key={x} aria-pressed={k === x} onClick={() => set(x)}>{x || 'الكل'} <small>{x ? WAITS.filter(w => w.k === x).length : WAITS.length}</small></button>)}</div>
-      <ul className="dwaits">{l.map(w => { const e = waitEv(w.n).length; return <li key={w.n}><a href={'#r-standby-' + w.n}><b>{w.n}</b><span><strong>{w.t}</strong>{w.c}<small>{w.day}، {w.h}</small></span><em>{w.a} طالبة{e > 0 && <small>{evCount(e)}</small>}</em></a></li>; })}</ul><Src>المصدر: استمارات تفعيل حصص الاحتياط الموقّعة من الطالبات، وهي محفوظة لدى المعلمة.</Src></Sec></>;
+  return <><Sec t="ملخص التقرير"><p>يعرض هذا التقرير بعضًا من حصص الانتظار المسندة إليّ، ولا يشملها كلها. أستثمر هذه الحصص في برامج قصيرة تنفع الطالبات: تدريب على نافس، وتطبيقات في الكيمياء، وبرامج وطنية وثقافية وقيمية.</p><Nums l={[[WAITS.length, 'حصة موثقة هنا', 'من الحصص المسندة'], [new Set(WAITS.map(w => w.c)).size, 'فصول'], [WAITS.reduce((a, w) => a + w.a, 0), 'مجموع الحضور', 'في الحصص الموثقة']]} /></Sec>
+    <Sec t="نماذج من الحصص المسندة"><div className="dtabs" role="group" aria-label="نوع البرنامج">{['', ...KINDS].map(x => <button key={x} aria-pressed={k === x} onClick={() => set(x)}>{x || 'الكل'} <small>{x ? WAITS.filter(w => w.k === x).length : WAITS.length}</small></button>)}</div>
+      <ol className="groups dgr">{l.map(w => { const e = waitEv(w.n).length; return <li key={w.n}><a href={'#r-standby-' + w.n}>{w.size && <i className="fill" style={{ height: w.a / w.size * 34 + '%' }} />}<span className="z">{w.n}</span><h3>{w.t}</h3><p>{w.c}</p><footer><span>{w.h.replace(' 1448هـ', '')}</span><b>{w.a}{w.size ? ` من ${w.size}` : ' طالبة'}</b>{e > 0 && <span>{evCount(e)}</span>}</footer></a></li>; })}</ol><Src>يرتفع اللون في الخانة بقدر نسبة الحضور، حين يكون عدد طالبات الفصل معروفًا. المصدر: استمارات تفعيل حصص الاحتياط الموقّعة من الطالبات، وهي محفوظة لدى المعلمة.</Src></Sec></>;
 }
 const WaitBody = ({ w }: { w: Wait }) => <><Sec t="هدف البرنامج"><p>{w.goal}</p>{w.link && <p>{w.link} {w.doc && <Go k={w.doc}>{DOCS.find(d => d.k === w.doc)!.t}</Go>}</p>}</Sec>
   <Sec t="الحضور">{w.size ? <><div className="datt" role="img" aria-label={`${w.a} حاضرة من ${w.size}`}>{Array.from({ length: w.size }, (_, i) => <i key={i} className={i < w.a ? 'on' : ''} />)}</div><p><b>{w.a} من {w.size} طالبة</b>، أي {Math.round(w.a / w.size * 100)}% من الفصل.</p></> : <Nums l={[[w.a, 'طالبة حاضرة']]} />}</Sec>
@@ -104,17 +105,23 @@ const WaitBody = ({ w }: { w: Wait }) => <><Sec t="هدف البرنامج"><p>{
   <Sec t="استمارة التفعيل"><Shots l={[['standby-' + w.n, 'بيانات الاستمارة، دون كشف الأسماء']]} /></Sec></>;
 
 /* ---- الاستراتيجيات: الفهرس ثم تقرير لكل استراتيجية ---- */
+/* أربع عائلات بأربعة أفلاك، كما في قسم الاستراتيجيات */
+const FAM: [string, string, number[]][] = [['تنظيم المعرفة', 'خرائط وجداول ونماذج بصرية', [1, 9, 12, 13]], ['العمل المشترك', 'حوار وتعاون وتعليم بين الطالبات', [2, 4, 11]], ['التعلم بالتطبيق', 'مشاريع واكتشاف ولعب ونمذجة', [3, 7, 8, 10]], ['التعلم الرقمي', 'مشاهدة وتعلم قبل الحصة', [5, 6]]];
+const famOf = (n: number) => FAM.findIndex(f => f[2].includes(n));
+const Orb = ({ i }: { i: number }) => <svg className="orb" viewBox="0 0 160 160" aria-hidden="true">{ORB[i][1]}</svg>;
 function Strats() {
-  const [k, set] = useState(''), S = ['الكيمياء', 'العلوم', 'التفكير الناقد'], l = STRATS.filter(x => !k || x.s === k);
-  return <><Sec t="ملخص التقرير"><p>نوّعتُ استراتيجيات التدريس في الفصل الدراسي الأول بحسب الدرس وحاجات الطالبات: خرائط وجداول تنظم المعرفة، وعمل تعاوني وتعليم أقران، ومشاريع ولعب واكتشاف. لكل تنفيذ تقرير يعرض خطواته وتقييمه وشواهده.</p><Nums l={[[STRATS.length, 'تقرير تنفيذ'], [new Set(STRATS.map(x => x.t)).size, 'استراتيجية مختلفة'], [new Set(STRATS.map(x => x.c)).size, 'صفوف']]} /></Sec>
-    <Sec t="تقارير التنفيذ"><p className="sub">اضغطي على أي استراتيجية لتفتحي تقريرها.</p><div className="dtabs" role="group" aria-label="المادة" style={{ marginTop: 12 }}>{['', ...S].map(x => <button key={x} aria-pressed={k === x} onClick={() => set(x)}>{x || 'الكل'} <small>{x ? STRATS.filter(y => y.s === x).length : STRATS.length}</small></button>)}</div>
-      <ul className="dstr">{l.map(x => <li key={x.n}><a href={'#r-strategies-' + x.n}>{x.ph.length ? <img src={`${D}${SD}${x.n}-${x.ph.length > 2 && x.n !== 3 ? 2 : 1}.jpg`} alt="" loading="lazy" /> : <span className="ns" aria-hidden="true"><Icon n="idea" /></span>}<span><strong>{x.t}</strong>{x.les}<small>{x.sub}، {x.c}</small><small>{x.h}</small></span></a></li>)}</ul></Sec></>;
+  const [k, set] = useState(-1), l = STRATS.filter(x => k < 0 || FAM[k][2].includes(x.n)), n = (c: number) => c === 2 ? 'تقريران' : c + ' تقارير';
+  return <><Sec t="ملخص التقرير"><p>نوّعتُ استراتيجيات التدريس في الفصل الدراسي الأول بحسب الدرس وحاجات الطالبات. لكل تنفيذ تقرير يعرض خطواته وتقييمه وشواهده.</p><Nums l={[[STRATS.length, 'تقرير تنفيذ'], [new Set(STRATS.map(x => x.t)).size, 'استراتيجية مختلفة'], [new Set(STRATS.map(x => x.s)).size, 'مواد']]} /></Sec>
+    <Sec t="عائلات الاستراتيجيات"><p className="sub">أربع عائلات بأربعة أفلاك. اضغطي على فلك لتظهر تقاريره.</p><div className="dorb">{FAM.map(([t, d, ids], i) => <button key={t} aria-pressed={k === i} onClick={() => set(k === i ? -1 : i)}><Orb i={i} /><b dir="ltr">{ORB[i][0]}</b><strong>{t}</strong><span>{d}</span><small>{n(ids.length)}</small></button>)}</div></Sec>
+    <Sec t="تقارير التنفيذ">{k >= 0 && <p className="dplan"><b>{FAM[k][0]}</b>، {n(l.length)} <button className="mini" onClick={() => set(-1)}>إظهار الكل</button></p>}
+      <ul className="dstr">{l.map(x => <li key={x.n}><a href={'#r-strategies-' + x.n}>{x.ph.length ? <img src={`${D}${SD}${x.n}-${x.n === 3 ? 5 : x.ph.length > 2 ? 2 : 1}.jpg`} alt="" loading="lazy" /> : <span className="ns"><Orb i={famOf(x.n)} /></span>}<i className="ltr" aria-hidden="true">{ORB[famOf(x.n)][0]}</i><span><strong>{x.t}</strong>{x.les}<small>{x.sub}، {x.c}</small><small>{x.h}</small></span></a></li>)}</ul></Sec></>;
 }
+/* الخطوات إلكترونات على غلاف، والخطوة الحالية في النواة */
 function Steps({ l }: { l: [string, string][] }) {
-  const [k, set] = useState(0), box = useRef<HTMLDivElement>(null);
+  const [k, set] = useState(0), box = useRef<HTMLDivElement>(null), N = l.length;
   useLayoutEffect(() => { if (!calm()) gsap.fromTo(box.current, { opacity: .2, x: 10 }, { opacity: 1, x: 0, duration: .28, ease: 'power2.out', clearProps: 'all' }); }, [k]);
-  return <><ol className="dstp">{l.map(([t], i) => <li key={t}><button aria-current={k === i ? 'step' : undefined} className={i < k ? 'past' : ''} onClick={() => set(i)} aria-label={`الخطوة ${i + 1}: ${t}`}>{i + 1}</button></li>)}</ol>
-    <div className="dstx" aria-live="polite"><div ref={box}><h3>{l[k][0]}</h3><p>{l[k][1]}</p></div><div className="acts"><button className="btn line" disabled={!k} onClick={() => set(k - 1)}>السابقة</button><button className="btn" disabled={k === l.length - 1} onClick={() => set(k + 1)}>الخطوة التالية</button></div></div></>;
+  return <div className="dshell"><ol>{l.map(([t], i) => { const a = -Math.PI / 2 - i / N * 2 * Math.PI; return <li key={t} style={{ left: 50 + 42 * Math.cos(a) + '%', top: 50 + 42 * Math.sin(a) + '%' }}><button aria-current={k === i ? 'step' : undefined} className={i < k ? 'past' : ''} onClick={() => set(i)} aria-label={`الخطوة ${i + 1}: ${t}`}>{i + 1}</button></li>; })}<li className="nuc" aria-hidden="true"><b>{k + 1}</b><span>من {N}</span></li></ol>
+    <div className="dstx"><div ref={box} aria-live="polite"><h3>{l[k][0]}</h3><p>{l[k][1]}</p></div><div className="acts"><button className="btn line" disabled={!k} onClick={() => set(k - 1)}>السابقة</button><button className="btn" disabled={k === N - 1} onClick={() => set(k + 1)}>الخطوة التالية</button></div></div></div>;
 }
 const StratBody = ({ x }: { x: Strat }) => <><Sec t="فكرة الاستراتيجية"><p>{x.idea}</p></Sec>
   <Sec t="الأهداف"><ul className="dul">{x.goals.map(g => <li key={g}>{g}</li>)}</ul></Sec>
@@ -125,10 +132,10 @@ const StratBody = ({ x }: { x: Strat }) => <><Sec t="فكرة الاستراتي
   <Sec t="صور التنفيذ">{x.ph.length > 0 && <Shots l={x.ph.map((c, i) => [`${SD}${x.n}-${i + 1}`, c])} />}{x.note && <Src>{x.note}</Src>}<Extra k={'strategies-' + x.n} item="05-02" /></Sec></>;
 
 /* ---- التقارير الفرعية ---- */
-interface Sub { n: number; t: string; sub: string; m: [string, string][]; b: ReactNode; all: string; one: [string, string, string]; pdf: string }
+interface Sub { side?: ReactNode; n: number; t: string; sub: string; m: [string, string][]; b: ReactNode; all: string; one: [string, string, string]; pdf: string }
 const SUBS: Record<string, Sub[]> = {
-  standby: WAITS.map(w => ({ n: w.n, t: w.t, sub: `حصة انتظار ${w.n} من ${WAITS.length}، ${w.k}`, m: [['الصف', w.c], ['اليوم والتاريخ', w.day + '، ' + w.h], ['المكان', 'الفصل']], b: <WaitBody w={w} />, all: 'كل حصص الانتظار', one: ['الحصة', 'السابقة', 'التالية'], pdf: 'كل الحصص في ملف PDF' })),
-  strategies: STRATS.map(x => ({ n: x.n, t: x.t, sub: `${x.sub}، ${x.les}`, m: [['المادة', x.sub], ['الصف', x.c], ['تاريخ التنفيذ', x.h]], b: <StratBody x={x} />, all: 'كل الاستراتيجيات', one: ['التقرير', 'السابق', 'التالي'], pdf: 'كل الاستراتيجيات في ملف PDF' }))
+  standby: WAITS.map(w => ({ n: w.n, t: w.t, sub: `حصة انتظار مسندة إليّ، نموذج ${w.n} من ${WAITS.length}`, m: [['الصف', w.c], ['اليوم والتاريخ', w.day + '، ' + w.h], ['المكان', 'الفصل']], b: <WaitBody w={w} />, all: 'نماذج حصص الانتظار', one: ['الحصة', 'السابقة', 'التالية'], pdf: 'نماذج الحصص في ملف PDF' })),
+  strategies: STRATS.map(x => ({ side: <aside className="dfam"><Orb i={famOf(x.n)} /><p><b dir="ltr">{ORB[famOf(x.n)][0]}</b><strong>{FAM[famOf(x.n)][0]}</strong>{FAM[famOf(x.n)][1]}</p></aside>, n: x.n, t: x.t, sub: `${x.sub}، ${x.les}`, m: [['المادة', x.sub], ['الصف', x.c], ['تاريخ التنفيذ', x.h]], b: <StratBody x={x} />, all: 'كل الاستراتيجيات', one: ['التقرير', 'السابق', 'التالي'], pdf: 'كل الاستراتيجيات في ملف PDF' }))
 };
 
 /* ---- محتوى التقارير ---- */
@@ -185,7 +192,7 @@ const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
 
 export default function DocPage({ d, n }: { d: DocInfo; n?: number }) {
   const box = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null), [toc, setToc] = useState<string[]>([]), [at, setAt] = useState(0);
-  const x = ITEMS[d.item], c = el(x.s.n), i = DOCS.indexOf(d), L = SUBS[d.k] || [], w = L[(n || 0) - 1],
+  const x = ITEMS[d.item], i = DOCS.indexOf(d), L = SUBS[d.k] || [], w = L[(n || 0) - 1],
     P = (y?: DocInfo) => y && { h: '#r-' + y.k, t: y.t }, Q = (y?: Sub) => y && { h: `#r-${d.k}-${y.n}`, t: y.t },
     pv = w ? Q(L[w.n - 2]) : P(DOCS[i - 1]), nx = w ? Q(L[w.n]) : P(DOCS[i + 1]), one = w ? w.one : ['التقرير', 'السابق', 'التالي'],
     { m, b } = w ? w : BODY[d.k], [home] = useState(() => w ? 'r-' + d.k : back.h && !back.h.startsWith('r-') ? back.h : 'i-' + d.item);
@@ -199,8 +206,7 @@ export default function DocPage({ d, n }: { d: DocInfo; n?: number }) {
   const jump = (k: number) => box.current!.querySelectorAll('section[data-t]')[k].scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
   return <article className="doc"><i className="dbar" ref={bar} aria-hidden="true" />
     <a className="dback" href={'#' + home}><Icon n="back" />{w ? w.all : home.startsWith('i-') ? 'العودة إلى البند' : 'العودة'}</a>
-    <header className="dcover"><svg viewBox="0 0 200 200" aria-hidden="true"><g><ellipse cx="100" cy="100" rx="92" ry="36" /><ellipse cx="100" cy="100" rx="92" ry="36" transform="rotate(60 100 100)" /><ellipse cx="100" cy="100" rx="92" ry="36" transform="rotate(-60 100 100)" /><circle cx="192" cy="100" r="5" /><circle cx="54" cy="20.300000000000004" r="5" /><circle cx="54" cy="179.7" r="5" /></g></svg>
-      <div><p>المملكة العربية السعودية، وزارة التعليم<br />متوسطة وثانوية الغبشة</p><h1>{w ? w.t : d.t}</h1><strong>{w ? w.sub : d.sub}</strong></div><div className="dtile"><b dir="ltr">{c.sym}</b><span>{x.s.t}</span></div></header>
+    <header className="shead"><Tile n={x.s.n} /><div><h1>{w ? w.t : d.t}</h1><p>{w ? w.sub : d.sub}</p><p className="dsch">متوسطة وثانوية الغبشة، الإدارة العامة للتعليم بمنطقة الباحة</p></div>{w ? w.side : <Scholar n={x.s.n} />}</header>
     <dl className="dmeta"><div><dt>المعلمة</dt><dd>منال جمعان الزهراني</dd></div>{m.map(([a, v]) => <div key={a}><dt>{a}</dt><dd>{v}</dd></div>)}</dl>
     {toc.length > 2 && <nav className="dtoc" ref={nav} aria-label="محتويات التقرير">{toc.map((t, k) => <button key={t} aria-current={at === k ? 'true' : undefined} onClick={() => jump(k)}>{t}</button>)}</nav>}
     <div className="dbody" ref={box}>{b}</div>
