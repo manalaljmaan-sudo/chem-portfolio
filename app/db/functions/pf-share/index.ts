@@ -8,9 +8,10 @@ const PRIVATE = ["phone", "email", "jobNo"]; // بيانات تواصل لا ت�
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: H });
   if (req.method !== "POST") return out({ error: "method" }, 405);
-  const { code } = await req.json().catch(() => ({}));
-  if (typeof code !== "string" || !/^[a-z0-9]{24,64}$/.test(code)) return out({ error: "not_found" }, 404);
-  const s = await db.from("pf_shares").select("owner").eq("code", code).maybeSingle();
+  const { code, open } = await req.json().catch(() => ({}));
+  if (open !== true && (typeof code !== "string" || !/^[a-z0-9]{24,64}$/.test(code))) return out({ error: "not_found" }, 404);
+  // open: الرابط الأساسي، ولا يعمل إلا إن فتحته المعلمة للمشاهدين
+  const s = open === true ? await db.from("pf_public").select("owner").order("created_at").limit(1).maybeSingle() : await db.from("pf_shares").select("owner").eq("code", code).maybeSingle();
   if (s.error) return out({ error: "server" }, 500);
   if (!s.data) return out({ error: "not_found" }, 404);
   const owner = s.data.owner, docs: { col: string; id: string; data: Record<string, unknown>; updated_at: string }[] = [];

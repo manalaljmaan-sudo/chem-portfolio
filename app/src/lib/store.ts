@@ -13,7 +13,7 @@ export const newId = () => Date.now().toString(36) + Math.random().toString(36).
 
 /* حفظ تلقائي: كل تعديل يظهر فورًا، ويُكتب محليًا، ثم يُدمج في قاعدة البيانات حقلًا حقلًا بعد توقف الكتابة. */
 class Store {
-  data = empty(); role: Role = 'loading'; uid = ''; email = ''; owner = ''; recovery = false;
+  data = empty(); role: Role = 'loading'; uid = ''; email = ''; owner = ''; recovery = false; login = false;
   state: 'idle' | 'saving' | 'saved' | 'error' = 'idle'; err = '';
   private pend: Record<string, Doc> = {}; private busy: Record<string, boolean> = {}; private timers: Record<string, number> = {};
   private subs = new Set<() => void>(); version = 0;
@@ -34,7 +34,7 @@ class Store {
       setTimeout(() => this.load(), 0);
     });
     addEventListener('online', () => this.retry());
-    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (this.ready) this.pull(); } else this.flushAll(); });
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { if (this.role === 'teacher') this.pull(); } else this.flushAll(); });
     addEventListener('beforeunload', e => { if (this.dirty) { this.flushAll(); e.preventDefault(); } });
   }
   get ready() { return this.role === 'teacher' || this.role === 'viewer'; }
@@ -42,8 +42,10 @@ class Store {
 
   /* وضع الاطلاع: قراءة فقط عبر رابط المشاركة، بلا حساب */
   async loadShared() {
-    this.role = 'loading'; this.emit();
-    const { data, error } = await sb.functions.invoke('pf-share', { body: { code: shareCode } });
+    this.role = 'loading'; this.emit(); const uid = this.uid;
+    const { data, error } = await sb.functions.invoke('pf-share', { body: shareCode ? { code: shareCode } : { open: true } });
+    if (uid !== this.uid) return;
+    if (error && !shareCode) { this.role = 'out'; this.emit(); return; }
     if (error) { this.role = (error as { context?: Response }).context?.status === 404 ? 'badlink' : 'error'; this.emit(); return; }
     const next = empty(); (data.docs as { col: Col; id: string; data: Doc; updated_at: string }[]).forEach(d => { next[d.col][d.id] = { ...d.data, updatedAt: Date.parse(d.updated_at) }; });
     Object.entries<string>(data.urls).forEach(([p, u]) => urls.set(p, { at: Date.now() + 5 * 3600e3, p: Promise.resolve(u) }));
@@ -51,7 +53,7 @@ class Store {
   }
   async load() {
     if (shareCode) return this.loadShared();
-    if (!this.uid) { this.role = 'out'; this.data = empty(); this.pend = {}; this.emit(); return; }
+    if (!this.uid) { this.data = empty(); this.pend = {}; return this.loadShared(); }
     this.role = 'loading'; this.emit();
     const uid = this.uid, { data, error } = await sb.rpc('pf_role');
     if (uid !== this.uid) return;
@@ -59,7 +61,7 @@ class Store {
     if (data !== 'teacher') { this.role = 'none'; this.emit(); return; }
     this.owner = uid;
     try { this.pend = JSON.parse(localStorage.getItem(this.key) || '{}'); } catch { this.pend = {}; }
-    if (await this.pull()) { this.role = 'teacher'; this.retry(); } else this.role = 'error';
+    if (await this.pull()) { this.role = 'teacher'; this.login = false; this.retry(); } else this.role = 'error';
     this.emit();
   }
   async pull() {

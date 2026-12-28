@@ -108,3 +108,20 @@ create policy pf_shares_read on public.pf_shares for select to authenticated usi
 create policy pf_shares_insert on public.pf_shares for insert to authenticated with check (owner = (select auth.uid()) and (select pf_private.is_teacher()));
 create policy pf_shares_delete on public.pf_shares for delete to authenticated using (owner = (select auth.uid()));
 grant select on public.pf_shares, public.pf_docs to service_role;
+
+-- فتح الرابط الأساسي للمشاهدين، ودخول المعلمة بكلمة المرور وحدها (دالة pf-login)
+create table public.pf_public (
+  owner uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now()
+);
+alter table public.pf_public enable row level security;
+revoke all on public.pf_public from anon, authenticated;
+grant select, insert, delete on public.pf_public to authenticated;
+create policy pf_public_read on public.pf_public for select to authenticated using (owner = (select auth.uid()));
+create policy pf_public_insert on public.pf_public for insert to authenticated with check (owner = (select auth.uid()) and (select pf_private.is_teacher()));
+create policy pf_public_delete on public.pf_public for delete to authenticated using (owner = (select auth.uid()));
+create table public.pf_login_tries (id bigint generated always as identity primary key, at timestamptz not null default now());
+alter table public.pf_login_tries enable row level security;
+revoke all on public.pf_login_tries from anon, authenticated;
+grant select on public.pf_public, public.pf_members to service_role;
+grant select, insert, delete on public.pf_login_tries to service_role;
