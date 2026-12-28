@@ -30,7 +30,7 @@ export async function uploadAll(files: File[], itemId?: string, doc?: string) {
       if (!f.type.startsWith('image/') && !Object.values(MIME).includes(f.type)) { bad.push(`${raw.name} نوعه غير مدعوم`); continue; }
       const path = await store.upload(f); last = newId(); ok++;
       const cat = f.type.startsWith('image/') ? 'صور وتوثيق' : /presentation|powerpoint/.test(f.type) ? 'عروض الدروس' : 'ملفات الإنجاز';
-      store.save('evidence', last, { title: raw.name.replace(/\.[^.]+$/, ''), path, type: f.type, size: f.size, cat, tags: [], date: today(), items: itemId ? [itemId] : [], ...(doc ? { doc } : {}), createdAt: Date.now() }, 20);
+      store.save('evidence', last, { title: raw.name.replace(/\.[^.]+$/, ''), path, type: f.type, size: f.size, cat, tags: [], date: today(), items: itemId ? [itemId] : [], ...(doc ? { doc, priv: true } : {}), createdAt: Date.now() }, 20);
       if (itemId) touch(itemId);
     } catch { bad.push(`تعذر رفع ${raw.name}`); }
   }

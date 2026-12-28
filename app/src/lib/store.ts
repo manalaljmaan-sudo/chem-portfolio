@@ -4,7 +4,7 @@ import { sb, BUCKET, shareCode } from './supabase';
 export type Col = 'info' | 'items' | 'records' | 'evidence' | 'timeline' | 'courses';
 export type Role = 'loading' | 'out' | 'none' | 'teacher' | 'viewer' | 'badlink' | 'error';
 export interface ItemDoc { mid?: number | null; fin?: number | null; status?: string; desc?: string; note?: string; updatedAt?: number }
-export interface Evidence { id: string; title: string; path?: string; type?: string; size?: number; url?: string; pages?: number; cat?: string; tags?: string[]; date?: string; desc?: string; items?: string[]; doc?: string; createdAt?: number; deletedAt?: number; updatedAt?: number }
+export interface Evidence { id: string; title: string; path?: string; type?: string; size?: number; url?: string; pages?: number; cat?: string; tags?: string[]; date?: string; desc?: string; items?: string[]; doc?: string; priv?: boolean; createdAt?: number; deletedAt?: number; updatedAt?: number }
 export interface Rec { id: string; item: string; v: Record<string, string>; createdAt?: number }
 type Doc = Record<string, any>;
 type Data = Record<Col, Record<string, Doc>>;
@@ -18,6 +18,7 @@ class Store {
   private pend: Record<string, Doc> = {}; private busy: Record<string, boolean> = {}; private timers: Record<string, number> = {};
   private subs = new Set<() => void>(); version = 0;
 
+  /* المفتوح للجميع لا تصله الشواهد الخاصة أصلًا، والرابط الخاص تصله */
   sub = (f: () => void) => { this.subs.add(f); return () => { this.subs.delete(f); }; };
   snap = () => this.version;
   emit() { this.version++; this.subs.forEach(f => f()); }

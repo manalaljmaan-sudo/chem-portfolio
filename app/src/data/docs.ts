@@ -14,6 +14,7 @@ export const DOCS: DocInfo[] = [
   { k: 'curriculum', f: 'curriculum', item: '02-20', t: 'خطط توزيع المنهج', sub: F1 },
   { k: 'parents', f: 'parents-report', item: '04-01', t: 'تقرير التواصل مع أولياء الأمور', sub: F1 },
   { k: 'levels', f: 'levels-report', item: '04-02', t: 'تقرير إشعارات مستويات الطالبات', sub: F1 },
+  { k: 'meeting', f: 'meeting-report', item: '04-03', t: 'لقاء أولياء الأمور: الاستعداد لنافس', sub: 'لقاء مجدول، 16 شعبان 1448هـ' },
   { k: 'weekly', f: 'weekly-report', item: '04-05', t: 'تقرير الخطة الأسبوعية للأسرة', sub: F1 },
   { k: 'cards', f: 'cards-report', item: '04-06', t: 'تقرير بطاقات متابعة الطالبة', sub: F1 },
   { k: 'strategies', f: 'strategies-report', item: '05-02', t: 'تقارير استراتيجيات التدريس', sub: F1 },
