@@ -70,9 +70,9 @@ export function useFile(path?: string) {
   useEffect(() => { let live = true; set(''); setBad(false); if (path) fileUrl(path).then(x => live && set(x), () => live && setBad(true)); return () => { live = false; }; }, [path]);
   return { url: u, bad };
 }
-export const kindOf = (e: Evidence) => e.url ? 'رابط' : e.type?.startsWith('image/') ? 'صورة' : e.type === 'application/pdf' ? 'PDF' : e.type?.startsWith('video/') ? 'فيديو' : /presentation|powerpoint/.test(e.type || '') ? 'عرض' : /sheet|excel/.test(e.type || '') ? 'جدول' : /word/.test(e.type || '') ? 'مستند' : 'ملف';
+export const kindOf = (e: Evidence) => e.type?.startsWith('image/') ? 'صورة' : e.url ? 'رابط' : e.type === 'application/pdf' ? 'PDF' : e.type?.startsWith('video/') ? 'فيديو' : /presentation|powerpoint/.test(e.type || '') ? 'عرض' : /sheet|excel/.test(e.type || '') ? 'جدول' : /word/.test(e.type || '') ? 'مستند' : 'ملف';
 export function Thumb({ e }: { e: Evidence }) {
-  const img = e.type?.startsWith('image/'), { url, bad } = useFile(img ? e.path : undefined);
+  const img = e.type?.startsWith('image/'), { url, bad } = useFile(img ? e.path || safeUrl(e.url) : undefined);
   return img && !bad ? <span className="thumb">{url && <img src={url} alt="" loading="lazy" />}</span> : <span className="thumb k"><Icon n={e.url ? 'link' : e.type?.startsWith('video/') ? 'play' : 'file'} /><small>{kindOf(e)}</small></span>;
 }
 export const safeUrl = (u?: string) => u && /^https?:\/\//i.test(u) ? u : undefined;

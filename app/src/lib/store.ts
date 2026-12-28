@@ -122,6 +122,7 @@ export const useStore = () => { useSyncExternalStore(store.sub, store.snap); ret
 /* روابط موقّعة مؤقتة للملفات الخاصة */
 const urls = new Map<string, { at: number; p: Promise<string> }>();
 export function fileUrl(path: string) {
+  if (/^https:\/\//i.test(path)) return Promise.resolve(path);
   const c = urls.get(path); if (c && Date.now() - c.at < 50 * 60e3) return c.p;
   const p = sb.storage.from(BUCKET).createSignedUrl(path, 3600).then(r => { if (r.error) { urls.delete(path); throw r.error; } return r.data.signedUrl; });
   urls.set(path, { at: Date.now(), p }); return p;

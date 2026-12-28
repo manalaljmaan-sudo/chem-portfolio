@@ -222,10 +222,10 @@ export const Rep: any = {
     const ev = evidence().filter(e => !only || (e.items || []).some(i => i.startsWith(only)));
     if (!ev.length) return;
     f.page(); f.h1('ملحق الشواهد');
-    f.table([{ t: 'م', w: 6, al: 'center' }, { t: 'الشاهد', w: 34 }, { t: 'التصنيف', w: 16 }, { t: 'التاريخ', w: 17 }, { t: 'البنود المرتبطة', w: 27 }], ev.map((e, i) => [String(i + 1), e.title + (e.url ? '\n' + e.url : ''), e.cat || '—', dt(e.date) || '—', (e.items || []).map(x => ITEMS[x]?.t).filter(Boolean).join('، ') || '—']), 12);
+    f.table([{ t: 'م', w: 6, al: 'center' }, { t: 'الشاهد', w: 34 }, { t: 'التصنيف', w: 16 }, { t: 'التاريخ', w: 17 }, { t: 'البنود المرتبطة', w: 27 }], ev.map((e, i) => [String(i + 1), e.title + (e.url && !e.type?.startsWith('image/') ? '\n' + e.url : ''), e.cat || '—', dt(e.date) || '—', (e.items || []).map(x => ITEMS[x]?.t).filter(Boolean).join('، ') || '—']), 12);
     let col = 0; const cw = (A4.w - 2 * A4.m - 20) / 2;
     for (const e of ev.filter(x => (x.type || '').startsWith('image/'))) {
-      let bmp; try { bmp = await createImageBitmap(await (await fetch(await fileUrl(e.path!))).blob()); } catch { continue; }
+      let bmp; try { bmp = await createImageBitmap(await (await fetch(await fileUrl(e.path || e.url!))).blob()); } catch { continue; }
       const k = Math.min(cw / bmp.width, 230 / bmp.height), w = bmp.width * k, h = bmp.height * k;
       if (col === 0) f.need(280);
       const x = A4.w - A4.m - (col ? cw + 20 : 0), y = f.y;

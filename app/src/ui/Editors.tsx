@@ -59,11 +59,11 @@ export function EvidenceForm({ id, preset, close }: { id?: string; preset?: stri
 
 /* ---- المعاينة ---- */
 export function Preview({ e, close, edit }: { e: Evidence; close: () => void; edit?: () => void }) {
-  const { url, bad } = useFile(e.path), href = e.path ? url : safeUrl(e.url), k = kindOf(e);
-  return <Modal wide title={e.title} close={close} foot={<>{href && <a className="btn" href={href} target="_blank" rel="noopener noreferrer">{e.path ? 'فتح الملف كاملًا' : 'فتح الرابط'}</a>}{edit && <button className="btn line" onClick={edit}>تعديل وربط</button>}</>}>
+  const k = kindOf(e), { url, bad } = useFile(e.path || (k === 'صورة' ? safeUrl(e.url) : undefined)), href = e.path ? url : safeUrl(e.url);
+  return <Modal wide title={e.title} close={close} foot={<>{href && <a className="btn" href={href} target="_blank" rel="noopener noreferrer">{e.path || k === 'صورة' ? 'فتح الملف كاملًا' : 'فتح الرابط'}</a>}{edit && <button className="btn line" onClick={edit}>تعديل وربط</button>}</>}>
     <div className="pv">{bad ? <p className="sub">تعذر الوصول إلى الملف. تحققي من الاتصال ثم أعيدي الفتح.</p> : e.path && !url ? <p className="sub">يُفتح الملف…</p> : k === 'صورة' ? <img src={url} alt={e.title} /> : k === 'فيديو' ? <video src={url} controls playsInline /> : k === 'PDF' ? <iframe src={url} title={e.title} /> : <Thumb e={e} />}</div>
     {k === 'PDF' && <p className="sub">على الآيباد تظهر الصفحة الأولى هنا، وبقية الصفحات عند فتح الملف كاملًا.</p>}
-    {e.url && <p className="sub" dir="ltr">{e.url}</p>}{e.desc && <p>{e.desc}</p>}
+    {e.url && k !== 'صورة' && <p className="sub" dir="ltr">{e.url}</p>}{e.desc && <p>{e.desc}</p>}
     <p className="sub">{[e.cat, dt(e.date), ...(e.tags || []).map(t => '#' + t)].filter(Boolean).join('، ')}</p>
     {!!e.items?.length && <ul className="plain">{e.items.filter(i => ITEMS[i]).map(i => <li key={i}><a href={'#i-' + i} onClick={close}>{ITEMS[i].t}</a></li>)}</ul>}</Modal>;
 }
