@@ -6,6 +6,7 @@ import { Scholar, Tile } from '../ui/Tile';
 import { DOCS, back, type DocInfo } from '../data/docs';
 import { PLANS } from '../data/plans';
 import { KINDS, WAITS, type Wait } from '../data/standby';
+import { DAYS, DUTY, type Duty } from '../data/duty';
 import { STRATS, type Strat } from '../data/strategies';
 import { useStore, type Evidence } from '../lib/store';
 import { ACCEPT, EvidenceForm, Preview, uploadAll } from '../ui/Editors';
@@ -87,10 +88,10 @@ function Nafis() {
 
 /* ---- حصص الانتظار: الفهرس ثم تقرير لكل حصة ---- */
 const docEv = (k: string) => evidence().filter(e => e.doc === k), waitEv = (n: number) => docEv('standby-' + n);
-function Extra({ k, item, empty }: { k: string; item: string; empty?: string }) {
+function Extra({ k, item, empty, hint = 'صور أوراق العمل أو السبورة أو النشاط. اختاري صورًا لا تظهر فيها وجوه الطالبات أو أسماؤهن.' }: { k: string; item: string; empty?: string; hint?: string }) {
   useStore(); const on = teacher(), l = docEv(k), [look, setLook] = useState<Evidence | null>(null), [ed, setEd] = useState('');
   return <>{l.length > 0 ? <ul className="dev">{l.map(e => <li key={e.id}><button onClick={() => setLook(e)}><Thumb e={e} /><span>{e.title}</span></button></li>)}</ul> : !on && empty && <p className="sub">{empty}</p>}
-    {on && <div className="dadd"><label className="btn"><Icon n="plus" />إضافة شواهد<input type="file" multiple accept={ACCEPT} hidden onChange={e => { const f = [...e.target.files || []]; if (f.length) uploadAll(f, item, k); e.target.value = ''; }} /></label><p className="sub">صور أوراق العمل أو السبورة أو النشاط. اختاري صورًا لا تظهر فيها وجوه الطالبات أو أسماؤهن.</p></div>}
+    {on && <div className="dadd"><label className="btn"><Icon n="plus" />إضافة شواهد<input type="file" multiple accept={ACCEPT} hidden onChange={e => { const f = [...e.target.files || []]; if (f.length) uploadAll(f, item, k); e.target.value = ''; }} /></label><p className="sub">{hint}</p></div>}
     {look && <Preview e={look} close={() => setLook(null)} edit={on ? () => { setEd(look.id); setLook(null); } : undefined} />}{ed && <EvidenceForm key={ed} id={ed} close={() => setEd('')} />}</>;
 }
 function Waits() {
@@ -103,6 +104,18 @@ const WaitBody = ({ w }: { w: Wait }) => <><Sec t="هدف البرنامج"><p>{
   <Sec t="الحضور">{w.size ? <><div className="datt" role="img" aria-label={`${w.a} حاضرة من ${w.size}`}>{Array.from({ length: w.size }, (_, i) => <i key={i} className={i < w.a ? 'on' : ''} />)}</div><p><b>{w.a} من {w.size} طالبة</b>، أي {Math.round(w.a / w.size * 100)}% من الفصل.</p></> : <Nums l={[[w.a, 'طالبة حاضرة']]} />}</Sec>
   <Sec t="شواهد الحصة"><Extra k={'standby-' + w.n} item="02-04" empty="لم تُضف شواهد لهذه الحصة بعد." /></Sec>
   <Sec t="استمارة التفعيل"><Shots l={[['standby-' + w.n, 'بيانات الاستمارة، دون كشف الأسماء']]} /></Sec></>;
+
+/* ---- المناوبة: عشرة إلكترونات على غلافين (2، 8)، ثم تقرير لكل مناوبة ---- */
+function Duties() {
+  useStore(); const [k, set] = useState(''), l = DUTY.filter(x => !k || x.day === k);
+  return <><Sec t="ملخص التقرير"><p>أشارك زميلاتي في المناوبة اليومية بالمدرسة وفق جدولها، بمعلمتين في كل يوم. نرصد في نموذج المناوبة الطالبات المتأخرات والمخالفات، ثم يُسلَّم النموذج إلى الشؤون التعليمية في اليوم التالي.</p><Nums l={[[DUTY.length, 'أيام مناوبة', 'من 14 ربيع الأول إلى 11 رجب'], [DUTY.filter(x => !x.blank).length, 'أيام كُتب فيها «لا يوجد»', 'في جدولي المتأخرات والمخالفات'], [0, 'أسماء مرصودة', 'في النماذج العشرة']]} /></Sec>
+    <Sec t="توزيع المناوبات"><div className="datom"><ol aria-label="المناوبات بترتيب تاريخها"><li className="nuc" aria-hidden="true"><b>{l.length}</b><span>{k || 'مناوبات'}</span></li>{DUTY.map(x => { const o = x.n > 2, a = (o ? (x.n - 3) / 8 : (x.n - 1) / 2) * 2 * Math.PI - Math.PI / 2, R = o ? 45 : 27; return <li key={x.n} style={{ left: 50 - R * Math.cos(a) + '%', top: 50 + R * Math.sin(a) + '%' }}><a href={'#r-duty-' + x.n} className={k && k !== x.day ? 'off' : ''} aria-label={`مناوبة ${x.day} ${x.h}`}>{x.n}</a></li>; })}</ol>
+      <div><p>كل إلكترون مناوبة، مرتبة بتاريخها على غلافين. اختاري يومًا لتظهر مناوباته، أو اضغطي على الإلكترون لفتح تقريره.</p><div className="ddays" role="group" aria-label="يوم المناوبة">{['', ...DAYS].map(d => { const c = d ? DUTY.filter(x => x.day === d).length : DUTY.length; return <button key={d} aria-pressed={k === d} onClick={() => set(d)}><span>{d || 'كل الأيام'}</span><i aria-hidden="true">{Array.from({ length: c }, (_, i) => <u key={i} />)}</i><b>{c}</b></button>; })}</div></div></div></Sec>
+    <Sec t="تقارير المناوبة"><ol className="groups dgr">{l.map(x => { const e = docEv('duty-' + x.n).length; return <li key={x.n}><a href={'#r-duty-' + x.n}><span className="z">{x.n}</span><h3>{x.day}</h3><p>{x.h}</p><footer><span>{x.blank ? 'دون أسماء مرصودة' : 'لا متأخرات ولا مخالفات'}</span>{e > 0 && <span>{evCount(e)}</span>}</footer></a></li>; })}</ol><Src>المصدر: نماذج «تقرير المناوبة اليومي» الموقّعة والمختومة، وأصولها محفوظة في ملف المناوبة بالمدرسة.</Src></Sec></>;
+}
+const DutyBody = ({ x }: { x: Duty }) => { const v = x.blank ? 'لم يُكتب اسم' : 'لا يوجد'; return <><Sec t="ملخص المناوبة"><p>ناوبتُ يوم {x.day} {x.h} 1448هـ مع زميلة من المعلمات، ووقّعنا نموذج المناوبة اليومي. {x.blank ? 'لم يُكتب في جدولي المتأخرات والمخالفات أي اسم.' : 'لم تُرصد في هذا اليوم طالبات متأخرات ولا مخالفات.'}</p></Sec>
+  <Sec t="نتيجة الرصد"><ul className="dev2"><li><span>الطالبات المتأخرات</span><b>{v}</b></li><li><span>الطالبات المخالفات</span><b>{v}</b></li></ul></Sec>
+  <Sec t="نموذج المناوبة"><Shots l={[['duty-' + x.n, 'تقرير المناوبة اليومي، ' + x.day + ' ' + x.h]]} /><Src>حُجب اسم الزميلة والتوقيعان في الصورة المنشورة.</Src><Extra k={'duty-' + x.n} item="02-06" hint="صور إضافية للمناوبة. اختاري صورًا لا تظهر فيها وجوه الطالبات أو أسماؤهن." /></Sec></>; };
 
 /* ---- الاستراتيجيات: الفهرس ثم تقرير لكل استراتيجية ---- */
 /* أربع عائلات بأربعة أفلاك، كما في قسم الاستراتيجيات */
@@ -135,6 +148,7 @@ const StratBody = ({ x }: { x: Strat }) => <><Sec t="فكرة الاستراتي
 interface Sub { side?: ReactNode; n: number; t: string; sub: string; m: [string, string][]; b: ReactNode; all: string; one: [string, string, string]; pdf: string }
 const SUBS: Record<string, Sub[]> = {
   standby: WAITS.map(w => ({ n: w.n, t: w.t, sub: `حصة انتظار مسندة إليّ، نموذج ${w.n} من ${WAITS.length}`, m: [['الصف', w.c], ['اليوم والتاريخ', w.day + '، ' + w.h], ['المكان', 'الفصل']], b: <WaitBody w={w} />, all: 'نماذج حصص الانتظار', one: ['الحصة', 'السابقة', 'التالية'], pdf: 'نماذج الحصص في ملف PDF' })),
+  duty: DUTY.map(x => ({ n: x.n, t: `مناوبة ${x.day} ${x.h}`, sub: `المناوبة ${x.n} من ${DUTY.length}، الفصل الدراسي الأول 1448هـ`, m: [['اليوم', x.day], ['التاريخ', x.h + ' 1448هـ'], ['فريق المناوبة', 'معلمتان']], b: <DutyBody x={x} />, all: 'كل المناوبات', one: ['المناوبة', 'السابقة', 'التالية'], pdf: 'كل المناوبات في ملف PDF' })),
   strategies: STRATS.map(x => ({ side: <aside className="dfam"><Orb i={famOf(x.n)} /><p><b dir="ltr">{ORB[famOf(x.n)][0]}</b><strong>{FAM[famOf(x.n)][0]}</strong>{FAM[famOf(x.n)][1]}</p></aside>, n: x.n, t: x.t, sub: `${x.sub}، ${x.les}`, m: [['المادة', x.sub], ['الصف', x.c], ['تاريخ التنفيذ', x.h]], b: <StratBody x={x} />, all: 'كل الاستراتيجيات', one: ['التقرير', 'السابق', 'التالي'], pdf: 'كل الاستراتيجيات في ملف PDF' }))
 };
 
@@ -174,6 +188,7 @@ const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
     <Sec t="الخطوات القادمة"><ol className="dol"><li>متابعة الطالبات الاثنتي عشرة اللاتي يحتجن إلى متابعة في الواجبات.</li><li>إشعار أولياء أمورهن عبر المنصة عند تكرار عدم التسليم.</li></ol></Sec>
     <Sec t="الشواهد"><Shots l={[['madrasati-stats', 'إحصائية المقررات في الفصل الأول'], ['lessons-week', 'الجدول الأسبوعي للدروس، 4 إلى 8 رجب'], ['lesson-closing', 'الاستراتيجيات ومهارات التفكير والإغلاق'], ['homework', 'الإثراء والواجب'], ['lesson-activity', 'النشاط التفاعلي وتعليمات المعلمة']]} /></Sec></> },
   standby: { m: [['البند', 'حصص الانتظار'], ['مكان التنفيذ', 'الفصول الدراسية'], ['المدة', '21 ربيع الأول إلى 5 جمادى الآخرة']], b: <Waits /> },
+  duty: { m: [['البند', 'المناوبة المدرسية'], ['النموذج', 'تقرير المناوبة اليومي'], ['المدة', '14 ربيع الأول إلى 11 رجب']], b: <Duties /> },
   activity: { m: [['الصف', 'الثالث الثانوي أ'], ['يوم التنفيذ', 'الاثنين'], ['المدة', 'الأسبوع 2 إلى 16']], b: <>
     <Sec t="ملخص التقرير"><p>نفّذتُ مع طالبات الثالث الثانوي أ ثلاثة برامج نشاط في مجالي المواطنة والحياة والنشاط الكشفي، بمجموع 17 حصة.</p><Nums l={[[3, 'برامج منفذة'], [17, 'حصة نشاط'], [22, 'طالبة مشاركة']]} /></Sec>
     <Sec t="البرامج المنفذة"><Tabs label="البرنامج" l={[['نموذج الأمم المتحدة (MUN)', <><p className="dplan"><b>المواطنة والحياة</b>، 10 حصص، من 3 ربيع الآخر إلى 5 رجب</p><p>حاكت الطالبات عمل الجمعية العامة للأمم المتحدة، ومثّلت كل طالبة دولة تناقش باسمها قضية «الاستخدام المسؤول للذكاء الاصطناعي في التعليم والتنمية المستدامة». أعددتُ للبرنامج جوازًا دبلوماسيًا وأوراق عمل لكل مرحلة.</p><ol className="dsteps"><li>التعريف بالأمم المتحدة واللجنة ودور المندوبة</li><li>البحث وإعداد ملف الدولة وموجز سياستها</li><li>كتابة ورقة الموقف وإلقاء الخطاب الافتتاحي</li><li>التدرب على الإجراءات البرلمانية وبناء التحالفات</li><li>صياغة مشروع القرار والمؤتمر التجريبي، ثم المؤتمر الختامي</li></ol></>],
