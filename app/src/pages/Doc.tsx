@@ -5,12 +5,13 @@ import { el } from '../data/chem';
 import { DOCS, back, type DocInfo } from '../data/docs';
 import { PLANS } from '../data/plans';
 import { KINDS, WAITS, type Wait } from '../data/standby';
+import { STRATS, type Strat } from '../data/strategies';
 import { useStore, type Evidence } from '../lib/store';
 import { ACCEPT, EvidenceForm, Preview, uploadAll } from '../ui/Editors';
 import { evCount, evidence, fold } from '../lib/calc';
 import { Icon, Modal, Num, Thumb, calm, teacher } from '../ui/kit';
 
-const D = 'files/duties/';
+const D = 'files/duties/', SD = '../strat/';
 type Row = ReactNode[];
 /* ---- لبنات التقرير ---- */
 const Sec = ({ t, children }: { t: string; children: ReactNode }) => <section data-t={t}><h2>{t}</h2>{children}</section>;
@@ -84,22 +85,51 @@ function Nafis() {
 }
 
 /* ---- حصص الانتظار: الفهرس ثم تقرير لكل حصة ---- */
-const waitEv = (n: number) => evidence().filter(e => e.doc === 'standby-' + n);
+const docEv = (k: string) => evidence().filter(e => e.doc === k), waitEv = (n: number) => docEv('standby-' + n);
+function Extra({ k, item, empty }: { k: string; item: string; empty?: string }) {
+  useStore(); const on = teacher(), l = docEv(k), [look, setLook] = useState<Evidence | null>(null), [ed, setEd] = useState('');
+  return <>{l.length > 0 ? <ul className="dev">{l.map(e => <li key={e.id}><button onClick={() => setLook(e)}><Thumb e={e} /><span>{e.title}</span></button></li>)}</ul> : !on && empty && <p className="sub">{empty}</p>}
+    {on && <div className="dadd"><label className="btn"><Icon n="plus" />إضافة شواهد<input type="file" multiple accept={ACCEPT} hidden onChange={e => { const f = [...e.target.files || []]; if (f.length) uploadAll(f, item, k); e.target.value = ''; }} /></label><p className="sub">صور أوراق العمل أو السبورة أو النشاط. اختاري صورًا لا تظهر فيها وجوه الطالبات أو أسماؤهن.</p></div>}
+    {look && <Preview e={look} close={() => setLook(null)} edit={on ? () => { setEd(look.id); setLook(null); } : undefined} />}{ed && <EvidenceForm key={ed} id={ed} close={() => setEd('')} />}</>;
+}
 function Waits() {
   useStore(); const [k, set] = useState(''), l = WAITS.filter(w => !k || w.k === k);
   return <><Sec t="ملخص التقرير"><p>أستثمر حصص الانتظار في برامج قصيرة تنفع الطالبات بدل أن تمر دون نشاط: تدريب على نافس، وتطبيقات في الكيمياء، وبرامج وطنية وثقافية وقيمية. يوثّق التقرير الحصص من 21 ربيع الأول إلى 5 جمادى الآخرة 1448هـ.</p><Nums l={[[WAITS.length, 'حصة انتظار مفعّلة'], [new Set(WAITS.map(w => w.c)).size, 'فصول'], [WAITS.reduce((a, w) => a + w.a, 0), 'مجموع الحضور', 'في كل الحصص']]} /></Sec>
     <Sec t="تقارير الحصص"><p className="sub">اضغطي على أي حصة لتفتحي تقريرها.</p><div className="dtabs" role="group" aria-label="نوع البرنامج" style={{ marginTop: 12 }}>{['', ...KINDS].map(x => <button key={x} aria-pressed={k === x} onClick={() => set(x)}>{x || 'الكل'} <small>{x ? WAITS.filter(w => w.k === x).length : WAITS.length}</small></button>)}</div>
       <ul className="dwaits">{l.map(w => { const e = waitEv(w.n).length; return <li key={w.n}><a href={'#r-standby-' + w.n}><b>{w.n}</b><span><strong>{w.t}</strong>{w.c}<small>{w.day}، {w.h}</small></span><em>{w.a} طالبة{e > 0 && <small>{evCount(e)}</small>}</em></a></li>; })}</ul><Src>المصدر: استمارات تفعيل حصص الاحتياط الموقّعة من الطالبات، وهي محفوظة لدى المعلمة.</Src></Sec></>;
 }
-function WaitBody({ w }: { w: Wait }) {
-  useStore(); const on = teacher(), l = waitEv(w.n), [look, setLook] = useState<Evidence | null>(null), [ed, setEd] = useState('');
-  return <><Sec t="هدف البرنامج"><p>{w.goal}</p>{w.link && <p>{w.link} {w.doc && <Go k={w.doc}>{DOCS.find(d => d.k === w.doc)!.t}</Go>}</p>}</Sec>
-    <Sec t="الحضور">{w.size ? <><div className="datt" role="img" aria-label={`${w.a} حاضرة من ${w.size}`}>{Array.from({ length: w.size }, (_, i) => <i key={i} className={i < w.a ? 'on' : ''} />)}</div><p><b>{w.a} من {w.size} طالبة</b>، أي {Math.round(w.a / w.size * 100)}% من الفصل.</p></> : <Nums l={[[w.a, 'طالبة حاضرة']]} />}</Sec>
-    <Sec t="شواهد الحصة">{l.length > 0 ? <ul className="dev">{l.map(e => <li key={e.id}><button onClick={() => setLook(e)}><Thumb e={e} /><span>{e.title}</span></button></li>)}</ul> : !on && <p className="sub">لم تُضف شواهد لهذه الحصة بعد.</p>}
-      {on && <div className="dadd"><label className="btn"><Icon n="plus" />إضافة شواهد<input type="file" multiple accept={ACCEPT} hidden onChange={e => { const f = [...e.target.files || []]; if (f.length) uploadAll(f, '02-04', 'standby-' + w.n); e.target.value = ''; }} /></label><p className="sub">صور أوراق العمل أو السبورة أو النشاط. اختاري صورًا لا تظهر فيها وجوه الطالبات أو أسماؤهن.</p></div>}</Sec>
-    <Sec t="استمارة التفعيل"><Shots l={[['standby-' + w.n, 'بيانات الاستمارة، دون كشف الأسماء']]} /></Sec>
-    {look && <Preview e={look} close={() => setLook(null)} edit={on ? () => { setEd(look.id); setLook(null); } : undefined} />}{ed && <EvidenceForm key={ed} id={ed} close={() => setEd('')} />}</>;
+const WaitBody = ({ w }: { w: Wait }) => <><Sec t="هدف البرنامج"><p>{w.goal}</p>{w.link && <p>{w.link} {w.doc && <Go k={w.doc}>{DOCS.find(d => d.k === w.doc)!.t}</Go>}</p>}</Sec>
+  <Sec t="الحضور">{w.size ? <><div className="datt" role="img" aria-label={`${w.a} حاضرة من ${w.size}`}>{Array.from({ length: w.size }, (_, i) => <i key={i} className={i < w.a ? 'on' : ''} />)}</div><p><b>{w.a} من {w.size} طالبة</b>، أي {Math.round(w.a / w.size * 100)}% من الفصل.</p></> : <Nums l={[[w.a, 'طالبة حاضرة']]} />}</Sec>
+  <Sec t="شواهد الحصة"><Extra k={'standby-' + w.n} item="02-04" empty="لم تُضف شواهد لهذه الحصة بعد." /></Sec>
+  <Sec t="استمارة التفعيل"><Shots l={[['standby-' + w.n, 'بيانات الاستمارة، دون كشف الأسماء']]} /></Sec></>;
+
+/* ---- الاستراتيجيات: الفهرس ثم تقرير لكل استراتيجية ---- */
+function Strats() {
+  const [k, set] = useState(''), S = ['الكيمياء', 'العلوم', 'التفكير الناقد'], l = STRATS.filter(x => !k || x.s === k);
+  return <><Sec t="ملخص التقرير"><p>نوّعتُ استراتيجيات التدريس في الفصل الدراسي الأول بحسب الدرس وحاجات الطالبات: خرائط وجداول تنظم المعرفة، وعمل تعاوني وتعليم أقران، ومشاريع ولعب واكتشاف. لكل تنفيذ تقرير يعرض خطواته وتقييمه وشواهده.</p><Nums l={[[STRATS.length, 'تقرير تنفيذ'], [new Set(STRATS.map(x => x.t)).size, 'استراتيجية مختلفة'], [new Set(STRATS.map(x => x.c)).size, 'صفوف']]} /></Sec>
+    <Sec t="تقارير التنفيذ"><p className="sub">اضغطي على أي استراتيجية لتفتحي تقريرها.</p><div className="dtabs" role="group" aria-label="المادة" style={{ marginTop: 12 }}>{['', ...S].map(x => <button key={x} aria-pressed={k === x} onClick={() => set(x)}>{x || 'الكل'} <small>{x ? STRATS.filter(y => y.s === x).length : STRATS.length}</small></button>)}</div>
+      <ul className="dstr">{l.map(x => <li key={x.n}><a href={'#r-strategies-' + x.n}>{x.ph.length ? <img src={`${D}${SD}${x.n}-${x.ph.length > 2 && x.n !== 3 ? 2 : 1}.jpg`} alt="" loading="lazy" /> : <span className="ns" aria-hidden="true"><Icon n="idea" /></span>}<span><strong>{x.t}</strong>{x.les}<small>{x.sub}، {x.c}</small><small>{x.h}</small></span></a></li>)}</ul></Sec></>;
 }
+function Steps({ l }: { l: [string, string][] }) {
+  const [k, set] = useState(0), box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (!calm()) gsap.fromTo(box.current, { opacity: .2, x: 10 }, { opacity: 1, x: 0, duration: .28, ease: 'power2.out', clearProps: 'all' }); }, [k]);
+  return <><ol className="dstp">{l.map(([t], i) => <li key={t}><button aria-current={k === i ? 'step' : undefined} className={i < k ? 'past' : ''} onClick={() => set(i)} aria-label={`الخطوة ${i + 1}: ${t}`}>{i + 1}</button></li>)}</ol>
+    <div className="dstx" aria-live="polite"><div ref={box}><h3>{l[k][0]}</h3><p>{l[k][1]}</p></div><div className="acts"><button className="btn line" disabled={!k} onClick={() => set(k - 1)}>السابقة</button><button className="btn" disabled={k === l.length - 1} onClick={() => set(k + 1)}>الخطوة التالية</button></div></div></>;
+}
+const StratBody = ({ x }: { x: Strat }) => <><Sec t="فكرة الاستراتيجية"><p>{x.idea}</p></Sec>
+  <Sec t="الأهداف"><ul className="dul">{x.goals.map(g => <li key={g}>{g}</li>)}</ul></Sec>
+  <Sec t="خطوات التنفيذ"><Steps l={x.steps} /></Sec>
+  <Sec t="المجموعات والوسائل"><div className="dgrp"><div><h3>أدوار المجموعة</h3><p className="tags">{x.roles.map(r => <span key={r} className="on">{r}</span>)}</p></div><div><h3>الوسائل</h3><p className="tags">{x.tools.map(r => <span key={r} className="on">{r}</span>)}</p></div><div><h3>توزيع الطالبات</h3><p>{x.mix}{x.a ? `، ${x.a} طالبة` : ''}</p></div></div></Sec>
+  <Sec t="تقييم التنفيذ"><ul className="dev2">{x.ev.map(([a, b]) => <li key={a}><span>{a}</span><b>{b}</b></li>)}</ul></Sec>
+  <Sec t="التحسين"><Tabs label="التحسين" l={[['الصعوبات', <ul className="dul">{x.dif.map(g => <li key={g}>{g}</li>)}</ul>], ['التعديلات المقترحة', <ul className="dul">{x.fix.map(g => <li key={g}>{g}</li>)}</ul>], ['التوصيات', <ul className="dul">{x.rec.map(g => <li key={g}>{g}</li>)}</ul>]]} /></Sec>
+  <Sec t="صور التنفيذ">{x.ph.length > 0 && <Shots l={x.ph.map((c, i) => [`${SD}${x.n}-${i + 1}`, c])} />}{x.note && <Src>{x.note}</Src>}<Extra k={'strategies-' + x.n} item="05-02" /></Sec></>;
+
+/* ---- التقارير الفرعية ---- */
+interface Sub { n: number; t: string; sub: string; m: [string, string][]; b: ReactNode; all: string; one: [string, string, string]; pdf: string }
+const SUBS: Record<string, Sub[]> = {
+  standby: WAITS.map(w => ({ n: w.n, t: w.t, sub: `حصة انتظار ${w.n} من ${WAITS.length}، ${w.k}`, m: [['الصف', w.c], ['اليوم والتاريخ', w.day + '، ' + w.h], ['المكان', 'الفصل']], b: <WaitBody w={w} />, all: 'كل حصص الانتظار', one: ['الحصة', 'السابقة', 'التالية'], pdf: 'كل الحصص في ملف PDF' })),
+  strategies: STRATS.map(x => ({ n: x.n, t: x.t, sub: `${x.sub}، ${x.les}`, m: [['المادة', x.sub], ['الصف', x.c], ['تاريخ التنفيذ', x.h]], b: <StratBody x={x} />, all: 'كل الاستراتيجيات', one: ['التقرير', 'السابق', 'التالي'], pdf: 'كل الاستراتيجيات في ملف PDF' }))
+};
 
 /* ---- محتوى التقارير ---- */
 const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
@@ -145,6 +175,7 @@ const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
     <Sec t="التحديات والمقترحات"><Tb h={['التحدي', 'المقترح']} r={[['ضيق وقت النشاط مقارنة بالإعداد والتنفيذ والتقييم', 'تدريب الفريق مسبقًا وتجربة أدوات التسجيل قبل يوم التنفيذ'], ['تفاوت ثقة الطالبات أمام الميكروفون', 'تكرار النشاط بفرق جديدة لتوسيع المشاركة'], ['الضوضاء وصدى المكان أثناء التسجيل', 'اختيار مكان هادئ قليل الصدى']]} /><Src>المصدر: تقرير تنفيذ النشاط ودفتر برنامج MUN في ملفات المعلمة.</Src></Sec></> },
   curriculum: { m: [['عدد المقررات', 'أربعة مقررات'], ['الصفوف', 'الثالث المتوسط، الأول والثالث الثانوي'], ['المدة', '19 أسبوعًا']], b: <>
     <Sec t="ملخص التقرير"><p>أعددتُ خطة توزيع لكل مقرر أدرّسه في الفصل الدراسي الأول. تربط الخطة كل حصة بموضوعها وتاريخها، من 10 ربيع الأول إلى اختبارات نهاية الفترة في الأسبوع التاسع عشر، وتراعي إجازة اليوم الوطني وحصص المراجعة.</p></Sec><Plans /></> },
+  strategies: { m: [['المواد', 'الكيمياء، العلوم، التفكير الناقد'], ['المدة', '2 ربيع الآخر إلى 4 رجب'], ['المدرسة', 'متوسطة وثانوية الغبشة']], b: <Strats /> },
   initiative: { m: [['البعد', 'تحسين نواتج التعلم'], ['المدرسة', 'متوسطة وثانوية الغبشة'], ['تاريخ التقرير', '19 رجب 1448هـ']], b: <>
     <Sec t="ملخص التقرير"><p>قدّمتُ للمدرسة مبادرتين لتحسين نواتج التعلم. الأولى «من العلاج إلى التميز» في نافس العلوم، وهي مستمرة هذا العام في دورتها الثالثة. والثانية «نحو التميز في القدرات» لطالبات الثانوية، ونُفّذت في العام 1447هـ.</p></Sec>
     <Sec t="المبادرتان"><Tabs label="المبادرة" l={[['نافس العلوم', <><Tb h={['العنصر', 'التفاصيل']} r={[['الفئة', 'طالبات الثالث المتوسط، و15 طالبة في دورة 1448هـ'], ['المدة', 'من الفصل الأول 1446هـ، ومستمرة'], ['الدافع', 'انخفاض نتيجة العلوم في نافس 2024'], ['التنفيذ', 'ربط نواتج التعلم بدروس المنهج، وتدريب على المهارات في أول عشر دقائق من الحصة، واختبارات تشخيصية ومحاكية، وتعلم بالأقران'], ['جديد 1448هـ', 'منصة نافس العلوم للتدريب، مع لوحة متابعة للمعلمة']]} /><h3 className="dh3">نتائج نافس في العلوم</h3><Nafis /></>],
@@ -154,10 +185,10 @@ const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
 
 export default function DocPage({ d, n }: { d: DocInfo; n?: number }) {
   const box = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null), [toc, setToc] = useState<string[]>([]), [at, setAt] = useState(0);
-  const x = ITEMS[d.item], c = el(x.s.n), i = DOCS.indexOf(d), w = d.k === 'standby' ? WAITS[(n || 0) - 1] : undefined,
-    P = (y?: DocInfo) => y && { h: '#r-' + y.k, t: y.t }, Q = (y?: Wait) => y && { h: '#r-standby-' + y.n, t: y.t },
-    pv = w ? Q(WAITS[w.n - 2]) : P(DOCS[i - 1]), nx = w ? Q(WAITS[w.n]) : P(DOCS[i + 1]), one = w ? 'الحصة' : 'التقرير',
-    { m, b } = w ? { m: [['الصف', w.c], ['اليوم والتاريخ', w.day + '، ' + w.h], ['المكان', 'الفصل']] as [string, string][], b: <WaitBody w={w} /> } : BODY[d.k], [home] = useState(() => w ? 'r-standby' : back.h && !back.h.startsWith('r-') ? back.h : 'i-' + d.item);
+  const x = ITEMS[d.item], c = el(x.s.n), i = DOCS.indexOf(d), L = SUBS[d.k] || [], w = L[(n || 0) - 1],
+    P = (y?: DocInfo) => y && { h: '#r-' + y.k, t: y.t }, Q = (y?: Sub) => y && { h: `#r-${d.k}-${y.n}`, t: y.t },
+    pv = w ? Q(L[w.n - 2]) : P(DOCS[i - 1]), nx = w ? Q(L[w.n]) : P(DOCS[i + 1]), one = w ? w.one : ['التقرير', 'السابق', 'التالي'],
+    { m, b } = w ? w : BODY[d.k], [home] = useState(() => w ? 'r-' + d.k : back.h && !back.h.startsWith('r-') ? back.h : 'i-' + d.item);
   useEffect(() => {
     const s = [...box.current!.querySelectorAll<HTMLElement>('section[data-t]')]; setToc(s.map(e => e.dataset.t!));
     const f = () => { const h = document.documentElement; bar.current!.style.transform = `scaleX(${Math.min(1, h.scrollTop / Math.max(1, h.scrollHeight - innerHeight))})`; let k = 0; s.forEach((e, j) => { if (e.getBoundingClientRect().top < 190) k = j; }); setAt(k); };
@@ -167,13 +198,13 @@ export default function DocPage({ d, n }: { d: DocInfo; n?: number }) {
   useEffect(() => { const n = nav.current, e = n?.children[at] as HTMLElement | undefined; if (n && e) n.scrollBy({ left: e.getBoundingClientRect().left + e.offsetWidth / 2 - n.getBoundingClientRect().left - n.offsetWidth / 2, behavior: calm() ? 'auto' : 'smooth' }); }, [at, toc]);
   const jump = (k: number) => box.current!.querySelectorAll('section[data-t]')[k].scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
   return <article className="doc"><i className="dbar" ref={bar} aria-hidden="true" />
-    <a className="dback" href={'#' + home}><Icon n="back" />{w ? 'كل حصص الانتظار' : home.startsWith('i-') ? 'العودة إلى البند' : 'العودة'}</a>
+    <a className="dback" href={'#' + home}><Icon n="back" />{w ? w.all : home.startsWith('i-') ? 'العودة إلى البند' : 'العودة'}</a>
     <header className="dcover"><svg viewBox="0 0 200 200" aria-hidden="true"><g><ellipse cx="100" cy="100" rx="92" ry="36" /><ellipse cx="100" cy="100" rx="92" ry="36" transform="rotate(60 100 100)" /><ellipse cx="100" cy="100" rx="92" ry="36" transform="rotate(-60 100 100)" /><circle cx="192" cy="100" r="5" /><circle cx="54" cy="20.300000000000004" r="5" /><circle cx="54" cy="179.7" r="5" /></g></svg>
-      <div><p>المملكة العربية السعودية، وزارة التعليم<br />متوسطة وثانوية الغبشة</p><h1>{w ? w.t : d.t}</h1><strong>{w ? `حصة انتظار ${w.n} من ${WAITS.length}، ${w.k}` : d.sub}</strong></div><div className="dtile"><b dir="ltr">{c.sym}</b><span>{x.s.t}</span></div></header>
+      <div><p>المملكة العربية السعودية، وزارة التعليم<br />متوسطة وثانوية الغبشة</p><h1>{w ? w.t : d.t}</h1><strong>{w ? w.sub : d.sub}</strong></div><div className="dtile"><b dir="ltr">{c.sym}</b><span>{x.s.t}</span></div></header>
     <dl className="dmeta"><div><dt>المعلمة</dt><dd>منال جمعان الزهراني</dd></div>{m.map(([a, v]) => <div key={a}><dt>{a}</dt><dd>{v}</dd></div>)}</dl>
     {toc.length > 2 && <nav className="dtoc" ref={nav} aria-label="محتويات التقرير">{toc.map((t, k) => <button key={t} aria-current={at === k ? 'true' : undefined} onClick={() => jump(k)}>{t}</button>)}</nav>}
     <div className="dbody" ref={box}>{b}</div>
     <div className="dsign"><p>معلمة المادة<b>منال جمعان الزهراني</b></p><p>مديرة المدرسة<b>وفاء سعيد الزهراني</b></p></div>
-    <div className="acts dget"><a className="btn line" href={D + d.f + '.pdf'} target="_blank" rel="noopener noreferrer"><Icon n="file" />{w ? 'كل الحصص في ملف PDF' : 'نسخة PDF للطباعة'}</a>{d.word && <a className="btn line" href={D + d.f + '.docx'} download>نسخة وورد</a>}</div>
-    <nav className="pn">{pv ? <a href={pv.h}><Icon n="back" /><span><small>{one} {w ? 'السابقة' : 'السابق'}</small>{pv.t}</span></a> : <span />}{nx && <a className="n" href={nx.h}><span><small>{one} {w ? 'التالية' : 'التالي'}</small>{nx.t}</span><Icon n="fwd" /></a>}</nav></article>;
+    <div className="acts dget"><a className="btn line" href={D + d.f + '.pdf'} target="_blank" rel="noopener noreferrer"><Icon n="file" />{w ? w.pdf : 'نسخة PDF للطباعة'}</a>{d.word && <a className="btn line" href={D + d.f + '.docx'} download>نسخة وورد</a>}</div>
+    <nav className="pn">{pv ? <a href={pv.h}><Icon n="back" /><span><small>{one[0]} {one[1]}</small>{pv.t}</span></a> : <span />}{nx && <a className="n" href={nx.h}><span><small>{one[0]} {one[2]}</small>{nx.t}</span><Icon n="fwd" /></a>}</nav></article>;
 }

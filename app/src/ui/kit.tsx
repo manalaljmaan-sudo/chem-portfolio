@@ -71,7 +71,7 @@ export function useFile(path?: string) {
   return { url: u, bad };
 }
 /* تقرير منشور مع صور صفحاته: x.pdf ومعه x-1.jpg و x-2.jpg … */
-export const pageImgs = (e: Evidence) => e.pages && e.url ? Array.from({ length: e.pages }, (_, i) => e.url!.replace(/\.pdf$/, `-${i + 1}.jpg`)) : [];
+export const pageImgs = (e: Evidence) => /\.pdf#\d+$/.test(e.url || '') ? [e.url!.replace(/\.pdf#(\d+)$/, (_, n) => `-${+n + 1}.jpg`)] : e.pages && e.url ? Array.from({ length: e.pages }, (_, i) => e.url!.replace(/\.pdf$/, `-${i + 1}.jpg`)) : [];
 export const kindOf = (e: Evidence) => e.pages ? 'PDF' : /\.docx$/.test(e.url || '') ? 'مستند' : e.type?.startsWith('image/') ? 'صورة' : e.url ? 'رابط' : e.type === 'application/pdf' ? 'PDF' : e.type?.startsWith('video/') ? 'فيديو' : /presentation|powerpoint/.test(e.type || '') ? 'عرض' : /sheet|excel/.test(e.type || '') ? 'جدول' : /word/.test(e.type || '') ? 'مستند' : 'ملف';
 export function Thumb({ e }: { e: Evidence }) {
   const pg = pageImgs(e)[0], img = !!pg || e.type?.startsWith('image/'), { url, bad } = useFile(img ? pg || e.path || safeUrl(e.url) : undefined);

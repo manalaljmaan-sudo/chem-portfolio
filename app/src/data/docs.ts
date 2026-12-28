@@ -11,9 +11,11 @@ export const DOCS: DocInfo[] = [
   { k: 'standby', f: 'standby-report', item: '02-04', t: 'تقرير حصص الانتظار', sub: F1 },
   { k: 'activity', f: 'activity', word: true, item: '02-07', t: 'تقرير النشاط الطلابي', sub: F1 },
   { k: 'curriculum', f: 'curriculum', item: '02-20', t: 'خطط توزيع المنهج', sub: F1 },
+  { k: 'strategies', f: 'strategies-report', item: '05-02', t: 'تقارير استراتيجيات التدريس', sub: F1 },
   { k: 'initiative', f: 'initiative', word: true, item: '02-10', t: 'المبادرات المدرسية', sub: 'من العلاج إلى التميز، ونحو التميز في القدرات' }
 ];
-export const docOf = (e: Evidence) => { const m = /\/files\/duties\/([\w-]+)\.pdf$/.exec(e.url || ''); return m ? DOCS.find(d => d.f === m[1]) : undefined; };
+/* رابط التقرير الذي يفتحه الشاهد، مثل lessons أو strategies-4 (من ‎.pdf#4) */
+export const docOf = (e: Evidence) => { const m = /\/files\/duties\/([\w-]+)\.pdf(?:#(\d+))?$/.exec(e.url || ''), d = m && DOCS.find(x => x.f === m[1]); return d ? d.k + (m![2] ? '-' + m![2] : '') : undefined; };
 /* موضع القارئة قبل فتح التقرير، لتعود إليه نفسه */
 export const back = { h: '', y: 0 };
-export const openDoc = (d: DocInfo) => { back.h = location.hash.slice(1); back.y = scrollY; location.hash = 'r-' + d.k; };
+export const openDoc = (d: string) => { back.h = location.hash.slice(1); back.y = scrollY; location.hash = 'r-' + d; };
