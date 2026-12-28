@@ -1,0 +1,18 @@
+import type { Evidence } from '../lib/store';
+/* التقارير التي تُفتح صفحةً تفاعلية داخل المنصة. الاسم في الرابط: #r-… */
+export interface DocInfo { k: string; f: string; word?: boolean; item: string; t: string; sub: string }
+const F1 = 'الفصل الدراسي الأول 1448هـ';
+export const DOCS: DocInfo[] = [
+  { k: 'lessons', f: 'lessons-report', item: '02-19', t: 'تقرير إعداد الدروس', sub: F1 },
+  { k: 'batteries', f: 'lesson-batteries', word: true, item: '02-19', t: 'تقرير إعداد درس البطاريات', sub: 'كيمياء 3، الثالث الثانوي' },
+  { k: 'homework', f: 'homework-report', item: '02-19', t: 'تقرير الواجبات والاختبارات', sub: F1 },
+  { k: 'registers', f: 'registers-report', item: '02-19', t: 'تقرير سجلات المتابعة', sub: F1 },
+  { k: 'madrasati', f: 'madrasati-report', word: true, item: '02-19', t: 'تقرير تفعيل منصة مدرستي', sub: F1 },
+  { k: 'activity', f: 'activity', word: true, item: '02-07', t: 'تقرير النشاط الطلابي', sub: F1 },
+  { k: 'curriculum', f: 'curriculum', item: '02-20', t: 'خطط توزيع المنهج', sub: F1 },
+  { k: 'initiative', f: 'initiative', word: true, item: '02-10', t: 'المبادرات المدرسية', sub: 'من العلاج إلى التميز، ونحو التميز في القدرات' }
+];
+export const docOf = (e: Evidence) => { const m = /\/files\/duties\/([\w-]+)\.pdf$/.exec(e.url || ''); return m ? DOCS.find(d => d.f === m[1]) : undefined; };
+/* موضع القارئة قبل فتح التقرير، لتعود إليه نفسه */
+export const back = { h: '', y: 0 };
+export const openDoc = (d: DocInfo) => { back.h = location.hash.slice(1); back.y = scrollY; location.hash = 'r-' + d.k; };

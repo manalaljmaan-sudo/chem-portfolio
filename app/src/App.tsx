@@ -3,7 +3,8 @@ import gsap from 'gsap';
 import { ITEMS, ORDER, PAGES, SECTIONS } from './data/structure';
 import { ELEMENTS, el } from './data/chem';
 import { shareCode } from './lib/supabase';
-import { store, useStore } from './lib/store';
+import { store, useStore, type Evidence } from './lib/store';
+import { DOCS, back, docOf } from './data/docs';
 import { electrons, fold } from './lib/calc';
 import { FlatAtom, secHref, secName } from './ui/Atom';
 import { Share } from './ui/Share';
@@ -14,7 +15,7 @@ import Profile from './pages/Profile';
 import SectionPage from './pages/Section';
 import ItemPage from './pages/Item';
 import Library from './pages/Library';
-const Analytics = lazy(() => import('./pages/Analytics')), Reports = lazy(() => import('./pages/Reports'));
+const Analytics = lazy(() => import('./pages/Analytics')), Reports = lazy(() => import('./pages/Reports')), DocPage = lazy(() => import('./pages/Doc'));
 
 const useHash = () => { const [h, set] = useState(location.hash.slice(1)); useEffect(() => { const f = () => set(location.hash.slice(1)); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []); return h; };
 class Guard extends Component<{ children: ReactNode; k: string }, { bad: boolean }> {
@@ -30,6 +31,7 @@ function page(h: string) {
   const s = SECTIONS.find(x => x.n === a), id = a + '-' + b;
   if (k === 's' && s) return { nav: a, el: <SectionPage s={s} key={a} /> };
   if (k === 'i' && ITEMS[id]) return { nav: a, el: <ItemPage id={id} key={id} /> };
+  const d = k === 'r' && DOCS.find(x => x.k === a); if (d) return { nav: d.item.slice(0, 2), el: <DocPage d={d} key={a} /> };
   if (k === 'evidence') return { nav: k, el: <Library sec={s && a} key={a} /> };
   if (k === 'analytics') return { nav: k, el: <Analytics /> };
   if (k === 'reports') return { nav: k, el: <Reports sec={s && a} key={a} /> };
@@ -38,14 +40,14 @@ function page(h: string) {
 const LINKS = [['evidence', 'box', 'مركز الشواهد'], ['analytics', 'chart', 'التحليلات'], ['reports', 'doc', 'التقارير والطباعة']];
 
 function Finder({ close }: { close: () => void }) {
-  const [q, set] = useState(''), all = [...ELEMENTS.map(x => [secHref(x.n), secName(x.n), 'قسم']), ...ORDER.map(i => ['#i-' + i, ITEMS[i].t, ITEMS[i].s.t]), ...PAGES.map((p, i) => ['#p-' + (i + 1), p.t, 'البيانات المهنية']), ...LINKS.map(l => ['#' + l[0], l[2], '']), ...Object.entries(store.data.evidence).filter(([, e]) => !e.deletedAt).map(([, e]) => [e.items?.[0] ? '#i-' + e.items[0] : '#evidence', e.title, 'شاهد'])];
+  const [q, set] = useState(''), all = [...ELEMENTS.map(x => [secHref(x.n), secName(x.n), 'قسم']), ...ORDER.map(i => ['#i-' + i, ITEMS[i].t, ITEMS[i].s.t]), ...PAGES.map((p, i) => ['#p-' + (i + 1), p.t, 'البيانات المهنية']), ...LINKS.map(l => ['#' + l[0], l[2], '']), ...Object.entries(store.data.evidence).filter(([, e]) => !e.deletedAt).map(([, e]) => [docOf(e as Evidence) ? '#r-' + docOf(e as Evidence)!.k : e.items?.[0] ? '#i-' + e.items[0] : '#evidence', e.title, 'شاهد'])];
   const r = all.filter(x => fold(x[1] + ' ' + x[2]).includes(fold(q.trim()))).slice(0, 40);
   return <Modal title="البحث في الملف" close={close}><div className="srch"><Icon n="search" /><input type="search" autoFocus value={q} onChange={e => set(e.target.value)} placeholder="بند أو قسم أو شاهد" aria-label="بحث" onKeyDown={e => { if (e.key === 'Enter' && r[0]) { location.hash = r[0][0]; close(); } }} /></div><div className="found">{r.map((x, i) => <a key={i} href={x[0]} onClick={close}>{x[1]}<small>{x[2]}</small></a>)}{!r.length && <p className="sub">لا نتيجة. جرّبي كلمة أقصر.</p>}</div></Modal>;
 }
 function Shell() {
   const s = useStore(), h = useHash(), { nav, el: view } = page(h), [open, setOpen] = useState(false), [rail, setRail] = useState(() => { try { return !!localStorage.getItem('chem-rail'); } catch { return false; } }), [find, setFind] = useState(false), [share, setShare] = useState(false), owner = s.role === 'teacher', main = useRef<HTMLElement>(null), e = electrons(), first = useRef(true);
   useLayoutEffect(() => {
-    scrollTo(0, 0); setOpen(false); if (first.current) { first.current = false; return; } main.current?.focus({ preventScroll: true });
+    const y = back.h === h ? back.y : 0; scrollTo(0, y); if (y) { requestAnimationFrame(() => scrollTo(0, y)); setTimeout(() => scrollTo(0, y), 80); } if (!h.startsWith('r-')) back.h = ''; setOpen(false); if (first.current) { first.current = false; return; } main.current?.focus({ preventScroll: true });
     if (nav === 'home' || calm()) return; const t = gsap.fromTo(main.current, { opacity: 0 }, { opacity: 1, duration: .22, ease: 'power1.out', clearProps: 'opacity' }); return () => { t.kill(); gsap.set(main.current, { clearProps: 'opacity' }); };
   }, [h]);
   useEffect(() => { const f = (x: KeyboardEvent) => { if ((x.metaKey || x.ctrlKey) && x.key === 'k') { x.preventDefault(); setFind(true); } if (x.key === 'Escape') setOpen(false); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
