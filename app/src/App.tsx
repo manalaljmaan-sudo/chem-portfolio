@@ -31,7 +31,7 @@ function page(h: string) {
   const s = SECTIONS.find(x => x.n === a), id = a + '-' + b;
   if (k === 's' && s) return { nav: a, el: <SectionPage s={s} key={a} /> };
   if (k === 'i' && ITEMS[id]) return { nav: a, el: <ItemPage id={id} key={id} /> };
-  const d = k === 'r' && DOCS.find(x => x.k === a); if (d) return { nav: d.item.slice(0, 2), el: <DocPage d={d} key={a} /> };
+  const d = k === 'r' && DOCS.find(x => x.k === a); if (d) return { nav: d.item.slice(0, 2), el: <DocPage d={d} n={+b || 0} key={a + (b || '')} /> };
   if (k === 'evidence') return { nav: k, el: <Library sec={s && a} key={a} /> };
   if (k === 'analytics') return { nav: k, el: <Analytics /> };
   if (k === 'reports') return { nav: k, el: <Reports sec={s && a} key={a} /> };

@@ -20,7 +20,7 @@ export async function shrink(f: File, max = 2000): Promise<File> {
   const c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height);
   const o = await new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', .86)); return new File([o!], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
 }
-export async function uploadAll(files: File[], itemId?: string) {
+export async function uploadAll(files: File[], itemId?: string, doc?: string) {
   let last = '', ok = 0; const bad: string[] = [];
   for (const [i, raw] of files.entries()) {
     toast(`يُرفع ${i + 1} من ${files.length}: ${raw.name}`);
@@ -30,7 +30,7 @@ export async function uploadAll(files: File[], itemId?: string) {
       if (!f.type.startsWith('image/') && !Object.values(MIME).includes(f.type)) { bad.push(`${raw.name} نوعه غير مدعوم`); continue; }
       const path = await store.upload(f); last = newId(); ok++;
       const cat = f.type.startsWith('image/') ? 'صور وتوثيق' : /presentation|powerpoint/.test(f.type) ? 'عروض الدروس' : 'ملفات الإنجاز';
-      store.save('evidence', last, { title: raw.name.replace(/\.[^.]+$/, ''), path, type: f.type, size: f.size, cat, tags: [], date: today(), items: itemId ? [itemId] : [], createdAt: Date.now() }, 20);
+      store.save('evidence', last, { title: raw.name.replace(/\.[^.]+$/, ''), path, type: f.type, size: f.size, cat, tags: [], date: today(), items: itemId ? [itemId] : [], ...(doc ? { doc } : {}), createdAt: Date.now() }, 20);
       if (itemId) touch(itemId);
     } catch { bad.push(`تعذر رفع ${raw.name}`); }
   }

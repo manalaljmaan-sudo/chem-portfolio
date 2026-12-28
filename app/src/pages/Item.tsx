@@ -8,7 +8,7 @@ import { ACCEPT, EvidenceForm, PickEvidence, Preview, Records, uploadAll } from 
 import { Area, Empty, Icon, Rating, Rubric, Thumb, rate, teacher, toast, touch } from '../ui/kit';
 
 export default function ItemPage({ id }: { id: string }) {
-  useStore(); const x = ITEMS[id], it = item(id), ev = evOf(id), on = teacher(), k = ORDER.indexOf(id), pv = ORDER[k - 1], nx = ORDER[k + 1];
+  useStore(); const x = ITEMS[id], it = item(id), ev = evOf(id).filter(e => !e.doc), on = teacher(), k = ORDER.indexOf(id), pv = ORDER[k - 1], nx = ORDER[k + 1];
   const [form, setForm] = useState<string | null>(null), [pick, setPick] = useState(false), [look, setLook] = useState<Evidence | null>(null);
   const text = (f: 'desc' | 'note') => (v: string) => { if (v.trim()) touch(id); store.save('items', id, { [f]: v }); };
   const up = async (fs: FileList | null) => { if (fs?.length) { const n = await uploadAll([...fs], id); if (n) setForm(n); } };

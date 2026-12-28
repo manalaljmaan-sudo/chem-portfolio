@@ -8,6 +8,7 @@ export const DOCS: DocInfo[] = [
   { k: 'homework', f: 'homework-report', item: '02-19', t: 'تقرير الواجبات والاختبارات', sub: F1 },
   { k: 'registers', f: 'registers-report', item: '02-19', t: 'تقرير سجلات المتابعة', sub: F1 },
   { k: 'madrasati', f: 'madrasati-report', word: true, item: '02-19', t: 'تقرير تفعيل منصة مدرستي', sub: F1 },
+  { k: 'standby', f: 'standby-report', item: '02-04', t: 'تقرير حصص الانتظار', sub: F1 },
   { k: 'activity', f: 'activity', word: true, item: '02-07', t: 'تقرير النشاط الطلابي', sub: F1 },
   { k: 'curriculum', f: 'curriculum', item: '02-20', t: 'خطط توزيع المنهج', sub: F1 },
   { k: 'initiative', f: 'initiative', word: true, item: '02-10', t: 'المبادرات المدرسية', sub: 'من العلاج إلى التميز، ونحو التميز في القدرات' }

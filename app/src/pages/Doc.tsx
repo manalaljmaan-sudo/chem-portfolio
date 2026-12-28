@@ -4,8 +4,11 @@ import { ITEMS } from '../data/structure';
 import { el } from '../data/chem';
 import { DOCS, back, type DocInfo } from '../data/docs';
 import { PLANS } from '../data/plans';
-import { fold } from '../lib/calc';
-import { Icon, Modal, Num, calm } from '../ui/kit';
+import { KINDS, WAITS, type Wait } from '../data/standby';
+import { useStore, type Evidence } from '../lib/store';
+import { ACCEPT, EvidenceForm, Preview, uploadAll } from '../ui/Editors';
+import { evCount, evidence, fold } from '../lib/calc';
+import { Icon, Modal, Num, Thumb, calm, teacher } from '../ui/kit';
 
 const D = 'files/duties/';
 type Row = ReactNode[];
@@ -80,6 +83,24 @@ function Nafis() {
     <div className="dbars" ref={box}>{NF.map(r => { const o = r[S[k][1]] as number; return <div key={r[0]}><h3>{r[0]}</h3>{([['المدرسة 2026', r[2], ''], [S[k][0], o, 'o']] as [string, number, string][]).map(([t, v, c]) => <p key={t}><span>{t}</span><i><em className={c} style={{ width: v + '%' }} /></i><b dir="ltr">{v.toFixed(1)}%</b></p>)}<small>أعلى بـ {(r[2] - o).toFixed(1)} نقطة مئوية</small></div>; })}</div><Src>نسبة الطالبات المجتازات للحد الأدنى للإتقان. المصدر: بطاقتا نافس 2024 و2026.</Src></>;
 }
 
+/* ---- حصص الانتظار: الفهرس ثم تقرير لكل حصة ---- */
+const waitEv = (n: number) => evidence().filter(e => e.doc === 'standby-' + n);
+function Waits() {
+  useStore(); const [k, set] = useState(''), l = WAITS.filter(w => !k || w.k === k);
+  return <><Sec t="ملخص التقرير"><p>أستثمر حصص الانتظار في برامج قصيرة تنفع الطالبات بدل أن تمر دون نشاط: تدريب على نافس، وتطبيقات في الكيمياء، وبرامج وطنية وثقافية وقيمية. يوثّق التقرير الحصص من 21 ربيع الأول إلى 5 جمادى الآخرة 1448هـ.</p><Nums l={[[WAITS.length, 'حصة انتظار مفعّلة'], [new Set(WAITS.map(w => w.c)).size, 'فصول'], [WAITS.reduce((a, w) => a + w.a, 0), 'مجموع الحضور', 'في كل الحصص']]} /></Sec>
+    <Sec t="تقارير الحصص"><p className="sub">اضغطي على أي حصة لتفتحي تقريرها.</p><div className="dtabs" role="group" aria-label="نوع البرنامج" style={{ marginTop: 12 }}>{['', ...KINDS].map(x => <button key={x} aria-pressed={k === x} onClick={() => set(x)}>{x || 'الكل'} <small>{x ? WAITS.filter(w => w.k === x).length : WAITS.length}</small></button>)}</div>
+      <ul className="dwaits">{l.map(w => { const e = waitEv(w.n).length; return <li key={w.n}><a href={'#r-standby-' + w.n}><b>{w.n}</b><span><strong>{w.t}</strong>{w.c}<small>{w.day}، {w.h}</small></span><em>{w.a} طالبة{e > 0 && <small>{evCount(e)}</small>}</em></a></li>; })}</ul><Src>المصدر: استمارات تفعيل حصص الاحتياط الموقّعة من الطالبات، وهي محفوظة لدى المعلمة.</Src></Sec></>;
+}
+function WaitBody({ w }: { w: Wait }) {
+  useStore(); const on = teacher(), l = waitEv(w.n), [look, setLook] = useState<Evidence | null>(null), [ed, setEd] = useState('');
+  return <><Sec t="هدف البرنامج"><p>{w.goal}</p>{w.link && <p>{w.link} {w.doc && <Go k={w.doc}>{DOCS.find(d => d.k === w.doc)!.t}</Go>}</p>}</Sec>
+    <Sec t="الحضور">{w.size ? <><div className="datt" role="img" aria-label={`${w.a} حاضرة من ${w.size}`}>{Array.from({ length: w.size }, (_, i) => <i key={i} className={i < w.a ? 'on' : ''} />)}</div><p><b>{w.a} من {w.size} طالبة</b>، أي {Math.round(w.a / w.size * 100)}% من الفصل.</p></> : <Nums l={[[w.a, 'طالبة حاضرة']]} />}</Sec>
+    <Sec t="شواهد الحصة">{l.length > 0 ? <ul className="dev">{l.map(e => <li key={e.id}><button onClick={() => setLook(e)}><Thumb e={e} /><span>{e.title}</span></button></li>)}</ul> : !on && <p className="sub">لم تُضف شواهد لهذه الحصة بعد.</p>}
+      {on && <div className="dadd"><label className="btn"><Icon n="plus" />إضافة شواهد<input type="file" multiple accept={ACCEPT} hidden onChange={e => { const f = [...e.target.files || []]; if (f.length) uploadAll(f, '02-04', 'standby-' + w.n); e.target.value = ''; }} /></label><p className="sub">صور أوراق العمل أو السبورة أو النشاط. اختاري صورًا لا تظهر فيها وجوه الطالبات أو أسماؤهن.</p></div>}</Sec>
+    <Sec t="استمارة التفعيل"><Shots l={[['standby-' + w.n, 'بيانات الاستمارة، دون كشف الأسماء']]} /></Sec>
+    {look && <Preview e={look} close={() => setLook(null)} edit={on ? () => { setEd(look.id); setLook(null); } : undefined} />}{ed && <EvidenceForm key={ed} id={ed} close={() => setEd('')} />}</>;
+}
+
 /* ---- محتوى التقارير ---- */
 const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
   lessons: { m: [['الأدوات', 'منصة مدرستي، المعلم الذكي'], ['المواد', 'الكيمياء 1 و3، العلوم، التفكير الناقد'], ['الأسبوع المعروض', '4 إلى 8 رجب 1448هـ']], b: <>
@@ -115,6 +136,7 @@ const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
     <Sec t="لوحات النقاش"><p>تأتي لوحة «ناقشي ذلك» امتدادًا لمبادرتي «لوحات النقاش الرقمية لتعزيز الاستيعاب المفاهيمي في العلوم»، التي بدأت من ورقة عمل قدّمتها عام 1445هـ. تناقش الطالبة المفهوم وتحلله، ثم تتلقى تغذية راجعة تصحح فهمها.</p></Sec>
     <Sec t="الخطوات القادمة"><ol className="dol"><li>متابعة الطالبات الاثنتي عشرة اللاتي يحتجن إلى متابعة في الواجبات.</li><li>إشعار أولياء أمورهن عبر المنصة عند تكرار عدم التسليم.</li></ol></Sec>
     <Sec t="الشواهد"><Shots l={[['madrasati-stats', 'إحصائية المقررات في الفصل الأول'], ['lessons-week', 'الجدول الأسبوعي للدروس، 4 إلى 8 رجب'], ['lesson-closing', 'الاستراتيجيات ومهارات التفكير والإغلاق'], ['homework', 'الإثراء والواجب'], ['lesson-activity', 'النشاط التفاعلي وتعليمات المعلمة']]} /></Sec></> },
+  standby: { m: [['البند', 'حصص الانتظار'], ['مكان التنفيذ', 'الفصول الدراسية'], ['المدة', '21 ربيع الأول إلى 5 جمادى الآخرة']], b: <Waits /> },
   activity: { m: [['الصف', 'الثالث الثانوي أ'], ['يوم التنفيذ', 'الاثنين'], ['المدة', 'الأسبوع 2 إلى 16']], b: <>
     <Sec t="ملخص التقرير"><p>نفّذتُ مع طالبات الثالث الثانوي أ ثلاثة برامج نشاط في مجالي المواطنة والحياة والنشاط الكشفي، بمجموع 17 حصة.</p><Nums l={[[3, 'برامج منفذة'], [17, 'حصة نشاط'], [22, 'طالبة مشاركة']]} /></Sec>
     <Sec t="البرامج المنفذة"><Tabs label="البرنامج" l={[['نموذج الأمم المتحدة (MUN)', <><p className="dplan"><b>المواطنة والحياة</b>، 10 حصص، من 3 ربيع الآخر إلى 5 رجب</p><p>حاكت الطالبات عمل الجمعية العامة للأمم المتحدة، ومثّلت كل طالبة دولة تناقش باسمها قضية «الاستخدام المسؤول للذكاء الاصطناعي في التعليم والتنمية المستدامة». أعددتُ للبرنامج جوازًا دبلوماسيًا وأوراق عمل لكل مرحلة.</p><ol className="dsteps"><li>التعريف بالأمم المتحدة واللجنة ودور المندوبة</li><li>البحث وإعداد ملف الدولة وموجز سياستها</li><li>كتابة ورقة الموقف وإلقاء الخطاب الافتتاحي</li><li>التدرب على الإجراءات البرلمانية وبناء التحالفات</li><li>صياغة مشروع القرار والمؤتمر التجريبي، ثم المؤتمر الختامي</li></ol></>],
@@ -130,9 +152,12 @@ const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
     <Sec t="ما تعلمته من المبادرتين"><ol className="dol"><li>الاختبار التشخيصي المبكر يوجّه الخطة منذ البداية.</li><li>التدريب القصير المنتظم أكثر أثرًا من الأنشطة المتفرقة.</li><li>حصص الانتظار وقت تدريبي فعّال إذا جُهّزت لها أنشطة قصيرة.</li><li>تعلم الأقران يرفع الدافعية ويخفف العبء عن المعلمة.</li></ol><Src>المصدر: تقريرا المبادرتين في ملفات المعلمة، وبطاقتا نافس 2024 و2026.</Src></Sec></> }
 };
 
-export default function DocPage({ d }: { d: DocInfo }) {
+export default function DocPage({ d, n }: { d: DocInfo; n?: number }) {
   const box = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null), [toc, setToc] = useState<string[]>([]), [at, setAt] = useState(0);
-  const x = ITEMS[d.item], c = el(x.s.n), i = DOCS.indexOf(d), pv = DOCS[i - 1], nx = DOCS[i + 1], { m, b } = BODY[d.k], [home] = useState(() => back.h && !back.h.startsWith('r-') ? back.h : 'i-' + d.item);
+  const x = ITEMS[d.item], c = el(x.s.n), i = DOCS.indexOf(d), w = d.k === 'standby' ? WAITS[(n || 0) - 1] : undefined,
+    P = (y?: DocInfo) => y && { h: '#r-' + y.k, t: y.t }, Q = (y?: Wait) => y && { h: '#r-standby-' + y.n, t: y.t },
+    pv = w ? Q(WAITS[w.n - 2]) : P(DOCS[i - 1]), nx = w ? Q(WAITS[w.n]) : P(DOCS[i + 1]), one = w ? 'الحصة' : 'التقرير',
+    { m, b } = w ? { m: [['الصف', w.c], ['اليوم والتاريخ', w.day + '، ' + w.h], ['المكان', 'الفصل']] as [string, string][], b: <WaitBody w={w} /> } : BODY[d.k], [home] = useState(() => w ? 'r-standby' : back.h && !back.h.startsWith('r-') ? back.h : 'i-' + d.item);
   useEffect(() => {
     const s = [...box.current!.querySelectorAll<HTMLElement>('section[data-t]')]; setToc(s.map(e => e.dataset.t!));
     const f = () => { const h = document.documentElement; bar.current!.style.transform = `scaleX(${Math.min(1, h.scrollTop / Math.max(1, h.scrollHeight - innerHeight))})`; let k = 0; s.forEach((e, j) => { if (e.getBoundingClientRect().top < 190) k = j; }); setAt(k); };
@@ -142,13 +167,13 @@ export default function DocPage({ d }: { d: DocInfo }) {
   useEffect(() => { const n = nav.current, e = n?.children[at] as HTMLElement | undefined; if (n && e) n.scrollBy({ left: e.getBoundingClientRect().left + e.offsetWidth / 2 - n.getBoundingClientRect().left - n.offsetWidth / 2, behavior: calm() ? 'auto' : 'smooth' }); }, [at, toc]);
   const jump = (k: number) => box.current!.querySelectorAll('section[data-t]')[k].scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
   return <article className="doc"><i className="dbar" ref={bar} aria-hidden="true" />
-    <a className="dback" href={'#' + home}><Icon n="back" />{home.startsWith('i-') ? 'العودة إلى البند' : 'العودة'}</a>
+    <a className="dback" href={'#' + home}><Icon n="back" />{w ? 'كل حصص الانتظار' : home.startsWith('i-') ? 'العودة إلى البند' : 'العودة'}</a>
     <header className="dcover"><svg viewBox="0 0 200 200" aria-hidden="true"><g><ellipse cx="100" cy="100" rx="92" ry="36" /><ellipse cx="100" cy="100" rx="92" ry="36" transform="rotate(60 100 100)" /><ellipse cx="100" cy="100" rx="92" ry="36" transform="rotate(-60 100 100)" /><circle cx="192" cy="100" r="5" /><circle cx="54" cy="20.300000000000004" r="5" /><circle cx="54" cy="179.7" r="5" /></g></svg>
-      <div><p>المملكة العربية السعودية، وزارة التعليم<br />متوسطة وثانوية الغبشة</p><h1>{d.t}</h1><strong>{d.sub}</strong></div><div className="dtile"><b dir="ltr">{c.sym}</b><span>{x.s.t}</span></div></header>
+      <div><p>المملكة العربية السعودية، وزارة التعليم<br />متوسطة وثانوية الغبشة</p><h1>{w ? w.t : d.t}</h1><strong>{w ? `حصة انتظار ${w.n} من ${WAITS.length}، ${w.k}` : d.sub}</strong></div><div className="dtile"><b dir="ltr">{c.sym}</b><span>{x.s.t}</span></div></header>
     <dl className="dmeta"><div><dt>المعلمة</dt><dd>منال جمعان الزهراني</dd></div>{m.map(([a, v]) => <div key={a}><dt>{a}</dt><dd>{v}</dd></div>)}</dl>
     {toc.length > 2 && <nav className="dtoc" ref={nav} aria-label="محتويات التقرير">{toc.map((t, k) => <button key={t} aria-current={at === k ? 'true' : undefined} onClick={() => jump(k)}>{t}</button>)}</nav>}
     <div className="dbody" ref={box}>{b}</div>
     <div className="dsign"><p>معلمة المادة<b>منال جمعان الزهراني</b></p><p>مديرة المدرسة<b>وفاء سعيد الزهراني</b></p></div>
-    <div className="acts dget"><a className="btn line" href={D + d.f + '.pdf'} target="_blank" rel="noopener noreferrer"><Icon n="file" />نسخة PDF للطباعة</a>{d.word && <a className="btn line" href={D + d.f + '.docx'} download>نسخة وورد</a>}</div>
-    <nav className="pn">{pv ? <a href={'#r-' + pv.k}><Icon n="back" /><span><small>التقرير السابق</small>{pv.t}</span></a> : <span />}{nx && <a className="n" href={'#r-' + nx.k}><span><small>التقرير التالي</small>{nx.t}</span><Icon n="fwd" /></a>}</nav></article>;
+    <div className="acts dget"><a className="btn line" href={D + d.f + '.pdf'} target="_blank" rel="noopener noreferrer"><Icon n="file" />{w ? 'كل الحصص في ملف PDF' : 'نسخة PDF للطباعة'}</a>{d.word && <a className="btn line" href={D + d.f + '.docx'} download>نسخة وورد</a>}</div>
+    <nav className="pn">{pv ? <a href={pv.h}><Icon n="back" /><span><small>{one} {w ? 'السابقة' : 'السابق'}</small>{pv.t}</span></a> : <span />}{nx && <a className="n" href={nx.h}><span><small>{one} {w ? 'التالية' : 'التالي'}</small>{nx.t}</span><Icon n="fwd" /></a>}</nav></article>;
 }
