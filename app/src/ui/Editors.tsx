@@ -3,7 +3,7 @@ import { CATS, ITEMS, SECTIONS, secIds } from '../data/structure';
 import { RECORDS } from '../data/records';
 import { store, newId, type Evidence, type Rec } from '../lib/store';
 import { dt, evCount, evidence, fold, records, today } from '../lib/calc';
-import { Field, Icon, Modal, Thumb, ask, kindOf, safeUrl, teacher, toast, touch, useFile } from './kit';
+import { Field, Icon, Modal, Thumb, ask, kindOf, pageImgs, safeUrl, teacher, toast, touch, useFile } from './kit';
 
 /* ---- رفع الملفات ---- */
 export const ACCEPT = 'image/*,.pdf,.mp4,.doc,.docx,.ppt,.pptx,.xls,.xlsx';
@@ -59,11 +59,11 @@ export function EvidenceForm({ id, preset, close }: { id?: string; preset?: stri
 
 /* ---- المعاينة ---- */
 export function Preview({ e, close, edit }: { e: Evidence; close: () => void; edit?: () => void }) {
-  const k = kindOf(e), { url, bad } = useFile(e.path || (k === 'صورة' ? safeUrl(e.url) : undefined)), href = e.path ? url : safeUrl(e.url);
-  return <Modal wide title={e.title} close={close} foot={<>{href && <a className="btn" href={href} target="_blank" rel="noopener noreferrer">{e.path || k === 'صورة' ? 'فتح الملف كاملًا' : 'فتح الرابط'}</a>}{edit && <button className="btn line" onClick={edit}>تعديل وربط</button>}</>}>
-    <div className="pv">{bad ? <p className="sub">تعذر الوصول إلى الملف. تحققي من الاتصال ثم أعيدي الفتح.</p> : e.path && !url ? <p className="sub">يُفتح الملف…</p> : k === 'صورة' ? <img src={url} alt={e.title} /> : k === 'فيديو' ? <video src={url} controls playsInline /> : k === 'PDF' ? <iframe src={url} title={e.title} /> : <Thumb e={e} />}</div>
-    {k === 'PDF' && <p className="sub">على الآيباد تظهر الصفحة الأولى هنا، وبقية الصفحات عند فتح الملف كاملًا.</p>}
-    {e.url && k !== 'صورة' && <p className="sub" dir="ltr">{e.url}</p>}{e.desc && <p>{e.desc}</p>}
+  const k = kindOf(e), pgs = pageImgs(e), { url, bad } = useFile(e.path || (k === 'صورة' ? safeUrl(e.url) : undefined)), href = e.path ? url : safeUrl(e.url);
+  return <Modal wide title={e.title} close={close} foot={<>{href && <a className="btn" href={href} target="_blank" rel="noopener noreferrer">{e.path || k === 'صورة' || k === 'PDF' ? 'فتح الملف كاملًا' : k === 'مستند' ? 'تنزيل ملف الوورد' : 'فتح الرابط'}</a>}{edit && <button className="btn line" onClick={edit}>تعديل وربط</button>}</>}>
+    <div className={pgs.length ? 'pv pgs' : 'pv'}>{pgs.length ? pgs.map((p, i) => <img key={p} src={p} alt={`${e.title}، صفحة ${i + 1}`} loading={i ? 'lazy' : undefined} />) : bad ? <p className="sub">تعذر الوصول إلى الملف. تحققي من الاتصال ثم أعيدي الفتح.</p> : e.path && !url ? <p className="sub">يُفتح الملف…</p> : k === 'صورة' ? <img src={url} alt={e.title} /> : k === 'فيديو' ? <video src={url} controls playsInline /> : k === 'PDF' ? <iframe src={url} title={e.title} /> : <Thumb e={e} />}</div>
+    {k === 'PDF' && !pgs.length && <p className="sub">على الآيباد تظهر الصفحة الأولى هنا، وبقية الصفحات عند فتح الملف كاملًا.</p>}
+    {e.url && k === 'رابط' && <p className="sub" dir="ltr">{e.url}</p>}{e.desc && <p>{e.desc}</p>}
     <p className="sub">{[e.cat, dt(e.date), ...(e.tags || []).map(t => '#' + t)].filter(Boolean).join('، ')}</p>
     {!!e.items?.length && <ul className="plain">{e.items.filter(i => ITEMS[i]).map(i => <li key={i}><a href={'#i-' + i} onClick={close}>{ITEMS[i].t}</a></li>)}</ul>}</Modal>;
 }

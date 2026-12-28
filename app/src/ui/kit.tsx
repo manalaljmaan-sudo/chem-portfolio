@@ -70,10 +70,12 @@ export function useFile(path?: string) {
   useEffect(() => { let live = true; set(''); setBad(false); if (path) fileUrl(path).then(x => live && set(x), () => live && setBad(true)); return () => { live = false; }; }, [path]);
   return { url: u, bad };
 }
-export const kindOf = (e: Evidence) => e.type?.startsWith('image/') ? 'صورة' : e.url ? 'رابط' : e.type === 'application/pdf' ? 'PDF' : e.type?.startsWith('video/') ? 'فيديو' : /presentation|powerpoint/.test(e.type || '') ? 'عرض' : /sheet|excel/.test(e.type || '') ? 'جدول' : /word/.test(e.type || '') ? 'مستند' : 'ملف';
+/* تقرير منشور مع صور صفحاته: x.pdf ومعه x-1.jpg و x-2.jpg … */
+export const pageImgs = (e: Evidence) => e.pages && e.url ? Array.from({ length: e.pages }, (_, i) => e.url!.replace(/\.pdf$/, `-${i + 1}.jpg`)) : [];
+export const kindOf = (e: Evidence) => e.pages ? 'PDF' : /\.docx$/.test(e.url || '') ? 'مستند' : e.type?.startsWith('image/') ? 'صورة' : e.url ? 'رابط' : e.type === 'application/pdf' ? 'PDF' : e.type?.startsWith('video/') ? 'فيديو' : /presentation|powerpoint/.test(e.type || '') ? 'عرض' : /sheet|excel/.test(e.type || '') ? 'جدول' : /word/.test(e.type || '') ? 'مستند' : 'ملف';
 export function Thumb({ e }: { e: Evidence }) {
-  const img = e.type?.startsWith('image/'), { url, bad } = useFile(img ? e.path || safeUrl(e.url) : undefined);
-  return img && !bad ? <span className="thumb">{url && <img src={url} alt="" loading="lazy" />}</span> : <span className="thumb k"><Icon n={e.url ? 'link' : e.type?.startsWith('video/') ? 'play' : 'file'} /><small>{kindOf(e)}</small></span>;
+  const pg = pageImgs(e)[0], img = !!pg || e.type?.startsWith('image/'), { url, bad } = useFile(img ? pg || e.path || safeUrl(e.url) : undefined);
+  return img && !bad ? <span className="thumb">{url && <img src={url} alt="" loading="lazy" />}</span> : <span className="thumb k"><Icon n={e.url && !/\.docx$/.test(e.url) ? 'link' : e.type?.startsWith('video/') ? 'play' : 'file'} /><small>{kindOf(e)}</small></span>;
 }
 export const safeUrl = (u?: string) => u && /^https?:\/\//i.test(u) ? u : undefined;
 export const Num = ({ v }: { v: string | number }) => {
