@@ -9,6 +9,7 @@ import { KINDS, WAITS, type Wait } from '../data/standby';
 import { DAYS, DUTY, type Duty } from '../data/duty';
 import { WC, WK } from '../data/weekly';
 import { DIAG, ENR, EXAMS, HON, LV, NPLAT, NBOARD, NSTEP, NTEST, REM, SKILLS, type Exam } from '../data/results';
+import { MORE, type Bk, type Need, type Vark } from '../data/more';
 import { STRATS, type Strat } from '../data/strategies';
 import { useStore, type Evidence } from '../lib/store';
 import { ACCEPT, EvidenceForm, Preview, uploadAll } from '../ui/Editors';
@@ -301,6 +302,39 @@ const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
       ['القدرات', <><Tb h={['العنصر', 'التفاصيل']} r={[['الفئة', '90 طالبة من الثاني والثالث الثانوي'], ['المدة', 'تسعة أسابيع تدريبية، بين 6 ربيع الآخر و15 رجب 1447هـ'], ['الهدف', 'رفع جاهزية الطالبات لاختبار القدرات العامة بالتدريب الذاتي المنظم'], ['التنفيذ', 'أوراق عمل أسبوعية، وملف متابعة لكل طالبة، وتدريب تفاعلي في حصص الانتظار، وثلاثة اختبارات محاكية']]} /><Nums l={[['28%', 'تحسن المتوسط عن الاختبار التشخيصي'], ['95%', 'الالتزام بالخطة', 'بعد أن كان 60%'], [52, 'طالبة أجابت عن استبانة الرضا']]} /></>]]} /></Sec>
     <Sec t="ما تعلمته من المبادرتين"><ol className="dol"><li>الاختبار التشخيصي المبكر يوجّه الخطة منذ البداية.</li><li>التدريب القصير المنتظم أكثر أثرًا من الأنشطة المتفرقة.</li><li>حصص الانتظار وقت تدريبي فعّال إذا جُهّزت لها أنشطة قصيرة.</li><li>تعلم الأقران يرفع الدافعية ويخفف العبء عن المعلمة.</li></ol><Src>المصدر: تقريرا المبادرتين في ملفات المعلمة، وبطاقتا نافس 2024 و2026.</Src></Sec></> }
 };
+
+/* ---- تقارير الأقسام 05 و07 إلى 12: المحتوى في data/more.ts ---- */
+const rich = (x: string): ReactNode => x.split(/(\[\[[^\]]+\]\])/).map((p, i) => { const m = /^\[\[([^|]+)\|(.+)\]\]$/.exec(p); return m ? <Go key={i} k={m[1]}>{m[2]}</Go> : p; });
+function Pair({ l, a, b }: { l: [string, number, number][]; a: string; b: string }) {
+  const [k, set] = useState(1), w = [a, b];
+  return <><div className="dtabs" role="group" aria-label="القياس">{w.map((t, i) => <button key={t} aria-pressed={k === i} onClick={() => set(i)}>{t}</button>)}</div>
+    <div className="dqs dpair" aria-live="polite">{l.map(r => <p key={r[0]}><span>{r[0]}</span><i><em style={{ width: r[k + 1] + '%' }} /><u style={{ insetInlineStart: r[1] + '%' }} /></i><b>{r[k + 1]}%{k > 0 && <small>+{r[2] - r[1]}</small>}</b></p>)}</div></>;
+}
+/* أنماط التعلم أغلفةً حول النواة: غلاف لكل نمط، وإلكترون لكل طالبة */
+const VN = ['بصري', 'سمعي', 'قراءة وكتابة', 'حركي'], VC = ['#0b3b30', '#d8b565', '#4f927a', '#9d3a2c'];
+function Shells({ l }: { l: Vark[] }) {
+  const [k, set] = useState(0), [f, setF] = useState(0), x = l[k];
+  return <><div className="dtabs" role="group" aria-label="الفصل">{l.map((c, i) => <button key={c.t} aria-pressed={k === i} onClick={() => set(i)}>{c.t}</button>)}</div>
+    <div className="dvark"><svg viewBox="0 0 320 320" role="img" aria-label={VN.map((n, i) => `${n}: ${x.v[i]}`).join('، ')}>{VN.map((n, i) => { const r = 58 + i * 30; return <g key={n} className={f === i ? 'on' : ''} style={{ color: VC[i] }}><circle cx="160" cy="160" r={r} className="o" />{Array.from({ length: x.v[i] }, (_, j) => { const a = j / x.v[i] * 2 * Math.PI - Math.PI / 2 + i * .4; return <circle key={j} className="e" cx={160 + r * Math.cos(a)} cy={160 + r * Math.sin(a)} r={f === i ? 7.5 : 5.5} />; })}</g>; })}<circle cx="160" cy="160" r="34" className="nu" /><text x="160" y="168">{x.v[f]}</text></svg>
+      <div><ul>{VN.map((n, i) => <li key={n}><button aria-pressed={f === i} onClick={() => setF(i)}><i style={{ background: VC[i] }} /><b>{n}</b><span>{x.v[i]}</span></button></li>)}</ul><p className="sub" aria-live="polite">{x.t}: {x.n} طالبة، منهن {x.two} لديهن أكثر من نمط، فمجموع الأنماط {x.v.reduce((a, b) => a + b, 0)}.</p></div></div><Src>كل غلاف نمط، وكل إلكترون طالبة. اضغطي على النمط لإبرازه. المصدر: حصر أساليب التعلم وأنماطه، مقياس فارك.</Src></>;
+}
+/* المهارات خلايا كخلايا الجدول الدوري، يرتفع اللون فيها بنسبة من أتقنها */
+function Cells({ l }: { l: Need[] }) {
+  const [k, set] = useState(0), [o, setO] = useState(false), x = l[k], a = x.s.map(([t, n], i) => ({ t, n, i, p: Math.round(n / x.n * 100) })), low = Math.min(...a.map(y => y.p)), [q, setQ] = useState(-1), y = a[q] || a.find(z => z.p === low)!;
+  const v = o ? [...a].sort((b, c) => b.p - c.p || b.i - c.i) : a;
+  return <><div className="dtabs" role="group" aria-label="الفصل">{l.map((c, i) => <button key={c.t} aria-pressed={k === i} onClick={() => { set(i); setQ(-1); }}>{c.t}</button>)}</div>
+    <p>متوسط الإتقان <b>{x.avg}%</b>. {x.lv[0]} طالبة في الإثرائي، و{x.lv[1]} في المتابعة، و{x.lv[2]} في العلاجي.</p>
+    <div className="dtabs dord" role="group" aria-label="الترتيب">{['بترتيب الدروس', 'الأقل إتقانًا أولًا'].map((t, i) => <button key={t} aria-pressed={o === !!i} onClick={() => setO(!!i)}>{t}</button>)}</div>
+    <div className="dsel" aria-live="polite"><b>{y.p}%</b><span>{y.t}<small>{y.n === x.n ? `أتقنتها طالبات الفصل كلهن` : `أتقنتها ${y.n} من ${x.n}`}</small></span></div>
+    <ol className="dcell">{v.map(z => <li key={z.i}><button aria-pressed={z.i === y.i} className={z.p < 85 ? 'low' : ''} aria-label={`${z.t}: ${z.p}%`} onClick={() => setQ(z.i)}><i style={{ height: z.p + '%' }} /><small>{z.i + 1}</small><b>{z.p}</b></button></li>)}</ol><Src>كل خلية مهارة، والرقم الكبير نسبة من أتقنها. اضغطي على الخلية ليظهر اسمها. الخلية الذهبية دون 85%. المصدر: استمارة حصر الاحتياجات المعرفية 1448هـ.</Src></>;
+}
+function Blocks({ l }: { l: Bk[] }) {
+  return <>{l.map((x, i) => 'p' in x ? <p key={i}>{rich(x.p)}</p> : 'sub' in x ? <p key={i} className="sub">{rich(x.sub)}</p> : 'src' in x ? <Src key={i}>{rich(x.src)}</Src> : 'h' in x ? <h3 key={i} className="dh3">{x.h}</h3>
+    : 'ul' in x ? <ul key={i} className="dul one">{x.ul.map(t => <li key={t}><span>{rich(t)}</span></li>)}</ul> : 'nums' in x ? <Nums key={i} l={x.nums} /> : 'tb' in x ? <Tb key={i} h={x.tb} r={x.r.map(r => r.map(rich))} /> : 'steps' in x ? <Steps key={i} l={x.steps} />
+    : 'acc' in x ? <Acc key={i} l={x.acc.map(([a, b, c]) => [a, b, c && <p>{rich(c)}</p>])} /> : 'tabs' in x ? <Tabs key={i} label={x.tabs} l={x.l.map(([t, b]) => [t, <Blocks key={t} l={b} />])} /> : 'shots' in x ? <Shots key={i} l={x.shots} full={x.full} />
+    : 'pair' in x ? <Pair key={i} l={x.pair} a={x.a} b={x.b} /> : 'shells' in x ? <Shells key={i} l={x.shells} /> : 'cells' in x ? <Cells key={i} l={x.cells} /> : <Split key={i} l={x.split} />)}</>;
+}
+MORE.forEach(d => { BODY[d.k] = { m: d.m, b: <>{d.b.map(([t, l]) => <Sec key={t} t={t}><Blocks l={l} /></Sec>)}<Sec t="الشواهد الكاملة"><Extra k={d.k} item={d.item} empty="لا توجد شواهد إضافية." /></Sec></> }; });
 
 export default function DocPage({ d, n }: { d: DocInfo; n?: number }) {
   const box = useRef<HTMLDivElement>(null), bar = useRef<HTMLElement>(null), [toc, setToc] = useState<string[]>([]), [at, setAt] = useState(0);

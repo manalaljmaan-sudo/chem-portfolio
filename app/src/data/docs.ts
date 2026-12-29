@@ -1,8 +1,9 @@
 import type { Evidence } from '../lib/store';
+import { MORE } from './more';
 /* التقارير التي تُفتح صفحةً تفاعلية داخل المنصة. الاسم في الرابط: #r-… */
 export interface DocInfo { k: string; f: string; word?: boolean; item: string; t: string; sub: string }
 const F1 = 'الفصل الدراسي الأول 1448هـ';
-export const DOCS: DocInfo[] = [
+const BASE: DocInfo[] = [
   { k: 'lessons', f: 'lessons-report', item: '02-19', t: 'تقرير إعداد الدروس', sub: F1 },
   { k: 'batteries', f: 'lesson-batteries', word: true, item: '02-19', t: 'تقرير إعداد درس البطاريات', sub: 'كيمياء 3، الثالث الثانوي' },
   { k: 'homework', f: 'homework-report', item: '02-19', t: 'تقرير الواجبات والاختبارات', sub: F1 },
@@ -27,6 +28,8 @@ export const DOCS: DocInfo[] = [
   { k: 'nafis', f: 'nafis-report', item: '06-09', t: 'تقرير الاختبارات الوطنية نافس', sub: 'العلوم، الثالث المتوسط، من 1446 إلى 1448هـ' },
   { k: 'initiative', f: 'initiative', word: true, item: '02-10', t: 'المبادرات المدرسية', sub: 'من العلاج إلى التميز، ونحو التميز في القدرات' }
 ];
+/* الترتيب بحسب البند، فيتبع «التالي» ترتيب الأقسام */
+export const DOCS: DocInfo[] = [...BASE, ...MORE.map(({ k, f, item, t, sub }) => ({ k, f, item, t, sub }))].map((d, i) => ({ d, i })).sort((a, b) => a.d.item.localeCompare(b.d.item) || a.i - b.i).map(x => x.d);
 /* رابط التقرير الذي يفتحه الشاهد، مثل lessons أو strategies-4 (من ‎.pdf#4) */
 export const docOf = (e: Evidence) => { const m = /\/files\/duties\/([\w-]+)\.pdf(?:#(\d+))?$/.exec(e.url || ''), d = m && DOCS.find(x => x.f === m[1]); return d ? d.k + (m![2] ? '-' + m![2] : '') : undefined; };
 /* موضع القارئة قبل فتح التقرير، لتعود إليه نفسه */
