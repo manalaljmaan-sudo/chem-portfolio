@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { ITEMS } from '../data/structure';
 import { ORB } from '../ui/Looks';
-import { Scholar, Tile } from '../ui/Tile';
+import { Mast, Sn } from '../ui/Mast';
+import '../reports.css';
 import { DOCS, back, type DocInfo } from '../data/docs';
 import { PLANS } from '../data/plans';
 import { KINDS, WAITS, type Wait } from '../data/standby';
@@ -37,7 +38,7 @@ function Flip({ l }: { l: [string, string][] }) {
 const POS: Record<string, string> = { 'nat-video': '50% 85%', 'nat-parent': '50% 90%', 'nat-board': '60% 30%', 'act-mun': '50% 38%', 'act-scout': '50% 38%', 'act-podcast': '50% 38%', 'hero-letters': '80% 50%', 'cls-card': '50% 72%', 'cls-treats': '50% 88%', 'cls-basket': '50% 90%', 'cls-podcast': '0 62%', 'cls-perfume1': '50% 82%', 'cls-perfume2': '50% 68%', 'st-sheet': '50% 35%', 'st-rust': '60% 12%', 'st-plan': '50% 45%', 'st-goals': '50% 55%', 'read-sheet1': '50% 40%', 'read-slide': '50% 70%', 'cls-ions': '50% 45%', 'read-act1': '45% 50%', 'mol-act': '75% 40%', 'mol-enrich': '80% 50%', 'mol-setup': '100% 10%', 'mol-goals': '100% 20%', 'mol-tips': '100% 50%', 'mol-intro': '100% 20%', 'mad-week': '100% 0', 'mad-follow': '100% 50%', 'lab-salt': '45% 40%', 'cls-calc': '70% 45%', 'cls-clay': '50% 45%', 'sb5-dir': '50% 60%', 'cls-kwl1': '80% 45%', 'cls-kwl2': '70% 25%', 'cls-atoms': '50% 60%', 'lab-crystal': '40% 95%', 'book-note': '50% 60%', 'cls-word2': '50% 70%', 'book-2': '50% 75%', 'mad-talk': '100% 90%', 'mad-send': '100% 0', 'mad-bank': '100% 0', 'mad-plans': '100% 0', 'cls-clay2': '50% 80%', 'ien-1': '100% 50%', 'ien-2': '40% 50%', 'cls-whoami': '50% 40%', 'cls-hive': '50% 50%', 'cls-word': '50% 50%' };
 function Shots({ l, full }: { l: [string, string][]; full?: boolean }) {
   const [k, set] = useState<number | null>(null);
-  return <><div className={full ? 'dshots full' : 'dshots'}>{l.map(([f, c], i) => <button key={f} onClick={() => set(i)}><img src={D + f + '.jpg'} alt="" loading="lazy" style={POS[f] && !full ? { objectPosition: POS[f] } : undefined} /><span>{c}</span></button>)}</div>
+  return <><div className={'dshots' + (full ? ' full' : '') + ' n' + Math.min(l.length, 7)}>{l.map(([f, c], i) => <button key={f} onClick={() => set(i)}><img src={D + f + '.jpg'} alt="" loading="lazy" style={POS[f] && !full ? { objectPosition: POS[f] } : undefined} /><span>{c}</span></button>)}</div>
     {k !== null && <Modal wide title={l[k][1]} close={() => set(null)} foot={l.length > 1 ? <><button className="btn line" onClick={() => set((k + l.length - 1) % l.length)}>السابقة</button><button className="btn line" onClick={() => set((k + 1) % l.length)}>التالية</button></> : undefined}><img className="dbig" src={D + l[k][0] + '.jpg'} alt={l[k][1]} /></Modal>}</>;
 }
 const Vid = ({ v, t }: { v: string; t: string }) => <figure className="dvid"><video src={D + v + '.mp4'} poster={D + v + '2.jpg'} controls muted playsInline preload="none" /><figcaption>{t}</figcaption></figure>;
@@ -158,7 +159,8 @@ function Strats() {
       <ul className="dstr">{l.map(x => <li key={x.n}><a href={'#r-strategies-' + x.n}>{x.ph.length ? <img src={`${D}${SD}${x.n}-${x.n === 3 ? 5 : x.ph.length > 2 ? 2 : 1}.jpg`} alt="" loading="lazy" /> : <span className="ns"><Orb i={famOf(x.n)} /></span>}<i className="ltr" aria-hidden="true">{ORB[famOf(x.n)][0]}</i><span><strong>{x.t}</strong>{x.les}<small>{x.sub}، {x.c}</small><small>{x.h}</small></span></a></li>)}</ul></Sec></>;
 }
 /* الخطوات إلكترونات على غلاف، والخطوة الحالية في النواة */
-function Steps({ l }: { l: [string, string][] }) {
+const Steps = ({ l }: { l: [string, string][] }) => useContext(Sn) === '06' ? <Ring6 l={l} /> : <ol className="dflow" style={{ ['--c' as any]: Math.min(l.length, l.length === 4 ? 4 : l.length > 5 ? 3 : l.length) }}>{l.map(([t, d]) => <li key={t}><div><h3>{t}</h3><p>{d}</p></div></li>)}</ol>;
+function Ring6({ l }: { l: [string, string][] }) {
   const [k, set] = useState(0), box = useRef<HTMLDivElement>(null), N = l.length;
   useLayoutEffect(() => { if (!calm()) gsap.fromTo(box.current, { opacity: .2, x: 10 }, { opacity: 1, x: 0, duration: .28, ease: 'power2.out', clearProps: 'all' }); }, [k]);
   return <div className="dshell"><ol>{l.map(([t], i) => { const a = -Math.PI / 2 - i / N * 2 * Math.PI; return <li key={t} style={{ left: 50 + 42 * Math.cos(a) + '%', top: 50 + 42 * Math.sin(a) + '%' }}><button aria-current={k === i ? 'step' : undefined} className={i < k ? 'past' : ''} onClick={() => set(i)} aria-label={`الخطوة ${i + 1}: ${t}`}>{i + 1}</button></li>; })}<li className="nuc" aria-hidden="true"><b>{k + 1}</b><span>من {N}</span></li></ol>
@@ -355,13 +357,11 @@ export default function DocPage({ d, n }: { d: DocInfo; n?: number }) {
   const nav = useRef<HTMLElement>(null);
   useEffect(() => { const n = nav.current, e = n?.children[at] as HTMLElement | undefined; if (n && e) n.scrollBy({ left: e.getBoundingClientRect().left + e.offsetWidth / 2 - n.getBoundingClientRect().left - n.offsetWidth / 2, behavior: calm() ? 'auto' : 'smooth' }); }, [at, toc]);
   const jump = (k: number) => box.current!.querySelectorAll('section[data-t]')[k].scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' });
-  return <article className="doc"><i className="dbar" ref={bar} aria-hidden="true" />
-    <a className="dback" href={'#' + home}><Icon n="back" />{w ? w.all : home.startsWith('i-') ? 'العودة إلى البند' : 'العودة'}</a>
-    <header className="shead"><Tile n={x.s.n} /><div><h1>{w ? w.t : d.t}</h1><p>{w ? w.sub : d.sub}</p><p className="dsch">متوسطة وثانوية الغبشة، الإدارة العامة للتعليم بمنطقة الباحة</p></div>{w ? w.side : <Scholar n={x.s.n} />}</header>
-    <dl className="dmeta"><div><dt>المعلمة</dt><dd>منال جمعان الزهراني</dd></div>{m.map(([a, v]) => <div key={a}><dt>{a}</dt><dd>{v}</dd></div>)}</dl>
+  return <Sn.Provider value={x.s.n}><article className={`doc d${x.s.n} k-${d.k}`}><i className="dbar" ref={bar} aria-hidden="true" />
+    <Mast n={x.s.n} k={d.k} t={w ? w.t : d.t} sub={w ? w.sub : d.sub} meta={m} side={w?.side} home={home} back={w ? w.all : home.startsWith('i-') ? 'العودة إلى البند' : 'العودة'} />
     {toc.length > 2 && <nav className="dtoc" ref={nav} aria-label="محتويات التقرير">{toc.map((t, k) => <button key={t} aria-current={at === k ? 'true' : undefined} onClick={() => jump(k)}>{t}</button>)}</nav>}
     <div className="dbody" ref={box}>{b}</div>
     <div className="dsign"><p>معلمة المادة<b>منال جمعان الزهراني</b></p><p>مديرة المدرسة<b>وفاء سعيد الزهراني</b></p></div>
     <div className="acts dget"><a className="btn line" href={D + d.f + '.pdf'} target="_blank" rel="noopener noreferrer"><Icon n="file" />{w ? w.pdf : 'نسخة PDF للطباعة'}</a>{d.word && <a className="btn line" href={D + d.f + '.docx'} download>نسخة وورد</a>}</div>
-    <nav className="pn">{pv ? <a href={pv.h}><Icon n="back" /><span><small>{one[0]} {one[1]}</small>{pv.t}</span></a> : <span />}{nx && <a className="n" href={nx.h}><span><small>{one[0]} {one[2]}</small>{nx.t}</span><Icon n="fwd" /></a>}</nav></article>;
+    <nav className="pn">{pv ? <a href={pv.h}><Icon n="back" /><span><small>{one[0]} {one[1]}</small>{pv.t}</span></a> : <span />}{nx && <a className="n" href={nx.h}><span><small>{one[0]} {one[2]}</small>{nx.t}</span><Icon n="fwd" /></a>}</nav></article></Sn.Provider>;
 }
