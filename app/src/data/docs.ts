@@ -18,6 +18,12 @@ export const DOCS: DocInfo[] = [
   { k: 'weekly', f: 'weekly-report', item: '04-05', t: 'تقرير الخطة الأسبوعية للأسرة', sub: F1 },
   { k: 'cards', f: 'cards-report', item: '04-06', t: 'تقرير بطاقات متابعة الطالبة', sub: F1 },
   { k: 'strategies', f: 'strategies-report', item: '05-02', t: 'تقارير استراتيجيات التدريس', sub: F1 },
+  { k: 'diagnostic', f: 'diagnostic-report', item: '06-01', t: 'تقرير الاختبارات التشخيصية', sub: F1 },
+  { k: 'skills', f: 'skills-report', item: '06-02', t: 'تقرير المهارات المفقودة', sub: F1 },
+  { k: 'remedial', f: 'remedial-report', item: '06-03', t: 'تقرير الخطط العلاجية', sub: F1 },
+  { k: 'enrich', f: 'enrich-report', item: '06-04', t: 'تقرير الخطط الإثرائية', sub: F1 },
+  { k: 'results', f: 'results-report', item: '06-07', t: 'تقرير تحليل النتائج', sub: 'اختبارات الفترتين، ' + F1 },
+  { k: 'honor', f: 'honor-report', item: '06-08', t: 'تقرير التحفيز والتكريم', sub: F1 },
   { k: 'initiative', f: 'initiative', word: true, item: '02-10', t: 'المبادرات المدرسية', sub: 'من العلاج إلى التميز، ونحو التميز في القدرات' }
 ];
 /* رابط التقرير الذي يفتحه الشاهد، مثل lessons أو strategies-4 (من ‎.pdf#4) */
