@@ -24,6 +24,7 @@ export const DOCS: DocInfo[] = [
   { k: 'enrich', f: 'enrich-report', item: '06-04', t: 'تقرير الخطط الإثرائية', sub: F1 },
   { k: 'results', f: 'results-report', item: '06-07', t: 'تقرير تحليل النتائج', sub: 'اختبارات الفترتين، ' + F1 },
   { k: 'honor', f: 'honor-report', item: '06-08', t: 'تقرير التحفيز والتكريم', sub: F1 },
+  { k: 'nafis', f: 'nafis-report', item: '06-09', t: 'تقرير الاختبارات الوطنية نافس', sub: 'العلوم، الثالث المتوسط، من 1446 إلى 1448هـ' },
   { k: 'initiative', f: 'initiative', word: true, item: '02-10', t: 'المبادرات المدرسية', sub: 'من العلاج إلى التميز، ونحو التميز في القدرات' }
 ];
 /* رابط التقرير الذي يفتحه الشاهد، مثل lessons أو strategies-4 (من ‎.pdf#4) */
