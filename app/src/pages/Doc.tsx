@@ -304,7 +304,7 @@ const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
 };
 
 /* ---- تقارير الأقسام 05 و07 إلى 12: المحتوى في data/more.ts ---- */
-const rich = (x: string): ReactNode => x.split(/(\[\[[^\]]+\]\])/).map((p, i) => { const m = /^\[\[([^|]+)\|(.+)\]\]$/.exec(p); return m ? <Go key={i} k={m[1]}>{m[2]}</Go> : p; });
+const rich = (x: string): ReactNode => x.split(/(\[\[[^\]]+\]\])/).map((p, i) => { const m = /^\[\[([^|]+)\|(.+)\]\]$/.exec(p); return !m ? p : m[1].startsWith('https://') ? <a key={i} className="dext" href={m[1]} target="_blank" rel="noopener noreferrer">{m[2]}</a> : <Go key={i} k={m[1]}>{m[2]}</Go>; });
 function Pair({ l, a, b }: { l: [string, number, number][]; a: string; b: string }) {
   const [k, set] = useState(1), w = [a, b];
   return <><div className="dtabs" role="group" aria-label="القياس">{w.map((t, i) => <button key={t} aria-pressed={k === i} onClick={() => set(i)}>{t}</button>)}</div>
