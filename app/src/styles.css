@@ -232,5 +232,5 @@ dialog,dialog.wide{width:100%;max-width:100%;margin:auto 0 0;border-radius:14px 
 .dsel{display:flex;gap:18px;align-items:center;background:var(--em);color:#fff;border-radius:4px;padding:14px 20px;margin-bottom:12px;min-height:84px}.dbody .dsel b{font:500 30px var(--disp);color:var(--gold);min-width:92px}.dsel small{display:block;color:#c9dacd}.dbody p+.dord{margin-top:14px}
 @media(max-width:760px){.dvark{grid-template-columns:minmax(0,1fr);gap:14px}.dvark svg{max-width:330px;margin:auto}}@media(max-width:420px){.dbody .dcell{grid-template-columns:repeat(5,minmax(0,1fr))}.dcell b{font-size:19px}}@media(prefers-reduced-motion:reduce){.dcell i,.dpair em,.dvark .e{transition:none}}
 .dbody p+.dtab,.dbody .dul+.dtab,.dbody .dtab+.dshots,.dbody .dshots+.dshots,.dbody .dul+p,.dbody .dul+.dshots,.dbody div+.dshots,.dbody .dacc+p,.dbody .dtab+p:not(.dsrc),.dbody .dnum+p{margin-top:14px}
-.dvid{margin:14px 0 0;max-width:300px}.dvid video{width:100%;display:block;border-radius:4px;background:var(--em)}.dvid figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.dvids{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,300px));gap:14px}.dvid{margin:14px 0 0;max-width:300px}.dvid video{width:100%;display:block;border-radius:4px;background:var(--em)}.dvid figcaption{font-size:14px;color:var(--mut);margin-top:6px}
 .dbody .dshell+p{margin-top:16px}

@@ -34,12 +34,13 @@ function Flip({ l }: { l: [string, string][] }) {
   return <><p className="sub">اضغطي على المفردة ليظهر معناها.</p><div className="dflip">{l.map(([a, b], i) => <button key={a} aria-expanded={on.includes(i)} className={on.includes(i) ? 'on' : ''} onClick={() => set(on.includes(i) ? on.filter(x => x !== i) : [...on, i])}><b>{a}</b><span>{on.includes(i) ? b : 'المعنى'}</span></button>)}</div></>;
 }
 /* موضع القص في المصغرات الطولية */
-const POS: Record<string, string> = { 'cls-card': '50% 72%', 'cls-treats': '50% 88%', 'cls-basket': '50% 90%', 'cls-podcast': '0 62%', 'cls-perfume1': '50% 82%', 'cls-perfume2': '50% 68%', 'st-sheet': '50% 35%', 'st-rust': '60% 12%', 'st-plan': '50% 45%', 'st-goals': '50% 55%', 'read-sheet1': '50% 40%', 'read-slide': '50% 70%', 'cls-ions': '50% 45%', 'read-act1': '45% 50%', 'cls-kwl1': '80% 45%', 'cls-kwl2': '70% 25%', 'cls-atoms': '50% 60%', 'lab-crystal': '40% 95%', 'book-note': '50% 60%', 'cls-word2': '50% 70%', 'book-1': '20% 50%', 'cls-whoami': '50% 40%', 'cls-hive': '50% 50%', 'cls-word': '50% 50%' };
+const POS: Record<string, string> = { 'cls-card': '50% 72%', 'cls-treats': '50% 88%', 'cls-basket': '50% 90%', 'cls-podcast': '0 62%', 'cls-perfume1': '50% 82%', 'cls-perfume2': '50% 68%', 'st-sheet': '50% 35%', 'st-rust': '60% 12%', 'st-plan': '50% 45%', 'st-goals': '50% 55%', 'read-sheet1': '50% 40%', 'read-slide': '50% 70%', 'cls-ions': '50% 45%', 'read-act1': '45% 50%', 'lab-salt': '45% 40%', 'cls-calc': '70% 45%', 'cls-clay': '50% 45%', 'sb5-dir': '50% 60%', 'cls-kwl1': '80% 45%', 'cls-kwl2': '70% 25%', 'cls-atoms': '50% 60%', 'lab-crystal': '40% 95%', 'book-note': '50% 60%', 'cls-word2': '50% 70%', 'book-1': '20% 50%', 'cls-whoami': '50% 40%', 'cls-hive': '50% 50%', 'cls-word': '50% 50%' };
 function Shots({ l, full }: { l: [string, string][]; full?: boolean }) {
   const [k, set] = useState<number | null>(null);
   return <><div className={full ? 'dshots full' : 'dshots'}>{l.map(([f, c], i) => <button key={f} onClick={() => set(i)}><img src={D + f + '.jpg'} alt="" loading="lazy" style={POS[f] && !full ? { objectPosition: POS[f] } : undefined} /><span>{c}</span></button>)}</div>
     {k !== null && <Modal wide title={l[k][1]} close={() => set(null)} foot={l.length > 1 ? <><button className="btn line" onClick={() => set((k + l.length - 1) % l.length)}>السابقة</button><button className="btn line" onClick={() => set((k + 1) % l.length)}>التالية</button></> : undefined}><img className="dbig" src={D + l[k][0] + '.jpg'} alt={l[k][1]} /></Modal>}</>;
 }
+const Vid = ({ v, t }: { v: string; t: string }) => <figure className="dvid"><video src={D + v + '.mp4'} poster={D + v + '2.jpg'} controls muted playsInline preload="none" /><figcaption>{t}</figcaption></figure>;
 const Go = ({ k, children }: { k: string; children: ReactNode }) => <a href={'#r-' + k}>{children}</a>;
 
 /* ---- إحصائية المقررين: مجموع أو كل مقرر وحده ---- */
@@ -107,7 +108,7 @@ function Waits() {
 }
 const WaitBody = ({ w }: { w: Wait }) => <><Sec t="هدف البرنامج"><p>{w.goal}</p>{w.link && <p>{w.link} {w.doc && <Go k={w.doc}>{DOCS.find(d => d.k === w.doc)!.t}</Go>}</p>}</Sec>
   <Sec t="الحضور">{w.size ? <><div className="datt" role="img" aria-label={`${w.a} حاضرة من ${w.size}`}>{Array.from({ length: w.size }, (_, i) => <i key={i} className={i < w.a ? 'on' : ''} />)}</div><p><b>{w.a} من {w.size} طالبة</b>، أي {Math.round(w.a / w.size * 100)}% من الفصل.</p></> : <Nums l={[[w.a, 'طالبة حاضرة']]} />}</Sec>
-  <Sec t="شواهد الحصة"><Extra k={'standby-' + w.n} item="02-04" empty="لم تُضف شواهد لهذه الحصة بعد." /></Sec>
+  <Sec t="شواهد الحصة">{w.ph && <Shots l={w.ph} />}{w.vid && <div className="dvids">{w.vid.map(([v, t]) => <Vid key={v} v={v} t={t} />)}</div>}<Extra k={'standby-' + w.n} item="02-04" empty={w.ph || w.vid ? undefined : 'لم تُضف شواهد لهذه الحصة بعد.'} /></Sec>
   <Sec t="استمارة التفعيل"><Shots l={[['standby-' + w.n, 'بيانات الاستمارة، دون كشف الأسماء']]} /></Sec></>;
 
 /* ---- المناوبة: عشرة إلكترونات على غلافين (2، 8)، ثم تقرير لكل مناوبة ---- */
@@ -169,7 +170,7 @@ const StratBody = ({ x }: { x: Strat }) => <><Sec t="فكرة الاستراتي
   <Sec t="المجموعات والوسائل"><div className="dgrp"><div><h3>أدوار المجموعة</h3><p className="tags">{x.roles.map(r => <span key={r} className="on">{r}</span>)}</p></div><div><h3>الوسائل</h3><p className="tags">{x.tools.map(r => <span key={r} className="on">{r}</span>)}</p></div><div><h3>توزيع الطالبات</h3><p>{x.mix}{x.a ? `، ${x.a} طالبة` : ''}</p></div></div></Sec>
   <Sec t="تقييم التنفيذ"><ul className="dev2">{x.ev.map(([a, b]) => <li key={a}><span>{a}</span><b>{b}</b></li>)}</ul></Sec>
   <Sec t="التحسين"><Tabs label="التحسين" l={[['الصعوبات', <ul className="dul">{x.dif.map(g => <li key={g}>{g}</li>)}</ul>], ['التعديلات المقترحة', <ul className="dul">{x.fix.map(g => <li key={g}>{g}</li>)}</ul>], ['التوصيات', <ul className="dul">{x.rec.map(g => <li key={g}>{g}</li>)}</ul>]]} /></Sec>
-  <Sec t="صور التنفيذ">{x.ph.length > 0 && <Shots l={x.ph.map((c, i) => [`${SD}${x.n}-${i + 1}`, c])} />}{x.note && <Src>{x.note}</Src>}<Extra k={'strategies-' + x.n} item="05-02" /></Sec></>;
+  <Sec t="صور التنفيذ">{x.ph.length > 0 && <Shots l={x.ph.map((c, i) => [`${SD}${x.n}-${i + 1}`, c])} />}{x.vid && <Vid v={x.vid[0]} t={x.vid[1]} />}{x.note && <Src>{x.note}</Src>}<Extra k={'strategies-' + x.n} item="05-02" /></Sec></>;
 
 /* ---- التقارير الفرعية ---- */
 interface Sub { side?: ReactNode; n: number; t: string; sub: string; m: [string, string][]; b: ReactNode; all: string; one: [string, string, string]; pdf: string }
@@ -334,7 +335,7 @@ function Blocks({ l }: { l: Bk[] }) {
   return <>{l.map((x, i) => 'p' in x ? <p key={i}>{rich(x.p)}</p> : 'sub' in x ? <p key={i} className="sub">{rich(x.sub)}</p> : 'src' in x ? <Src key={i}>{rich(x.src)}</Src> : 'h' in x ? <h3 key={i} className="dh3">{x.h}</h3>
     : 'ul' in x ? <ul key={i} className="dul one">{x.ul.map(t => <li key={t}><span>{rich(t)}</span></li>)}</ul> : 'nums' in x ? <Nums key={i} l={x.nums} /> : 'tb' in x ? <Tb key={i} h={x.tb} r={x.r.map(r => r.map(rich))} /> : 'steps' in x ? <Steps key={i} l={x.steps} />
     : 'acc' in x ? <Acc key={i} l={x.acc.map(([a, b, c]) => [a, b, c && <p>{rich(c)}</p>])} /> : 'tabs' in x ? <Tabs key={i} label={x.tabs} l={x.l.map(([t, b]) => [t, <Blocks key={t} l={b} />])} /> : 'shots' in x ? <Shots key={i} l={x.shots} full={x.full} />
-    : 'pair' in x ? <Pair key={i} l={x.pair} a={x.a} b={x.b} /> : 'shells' in x ? <Shells key={i} l={x.shells} /> : 'cells' in x ? <Cells key={i} l={x.cells} /> : 'video' in x ? <figure key={i} className="dvid"><video src={D + x.video + '.mp4'} poster={D + x.video + '2.jpg'} controls muted playsInline preload="none" /><figcaption>{x.t}</figcaption></figure> : <Split key={i} l={x.split} />)}</>;
+    : 'pair' in x ? <Pair key={i} l={x.pair} a={x.a} b={x.b} /> : 'shells' in x ? <Shells key={i} l={x.shells} /> : 'cells' in x ? <Cells key={i} l={x.cells} /> : 'video' in x ? <Vid key={i} v={x.video} t={x.t} /> : <Split key={i} l={x.split} />)}</>;
 }
 MORE.forEach(d => { BODY[d.k] = { m: d.m, b: <>{d.b.map(([t, l]) => <Sec key={t} t={t}><Blocks l={l} /></Sec>)}<Sec t="الشواهد الكاملة"><Extra k={d.k} item={d.item} empty="لا توجد شواهد إضافية." /></Sec></> }; });
 
