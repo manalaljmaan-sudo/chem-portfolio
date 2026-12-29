@@ -3,7 +3,7 @@ import { sb, BUCKET, shareCode } from './supabase';
 
 export type Col = 'info' | 'items' | 'records' | 'evidence' | 'timeline' | 'courses';
 export type Role = 'loading' | 'out' | 'none' | 'teacher' | 'viewer' | 'badlink' | 'error';
-export interface ItemDoc { mid?: number | null; fin?: number | null; status?: string; desc?: string; note?: string; updatedAt?: number }
+export interface ItemDoc { status?: string; desc?: string; note?: string; updatedAt?: number }
 export interface Evidence { id: string; title: string; path?: string; type?: string; size?: number; url?: string; pages?: number; cat?: string; tags?: string[]; date?: string; desc?: string; items?: string[]; doc?: string; priv?: boolean; createdAt?: number; deletedAt?: number; updatedAt?: number }
 export interface Rec { id: string; item: string; v: Record<string, string>; createdAt?: number }
 type Doc = Record<string, any>;

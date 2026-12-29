@@ -1,4 +1,4 @@
-import { SECTIONS, ORDER, SCALE, PAGES, secIds, type Section, type Period } from '../data/structure';
+import { SECTIONS, ORDER, PAGES, secIds } from '../data/structure';
 import { store, type Evidence, type ItemDoc, type Rec } from './store';
 
 export const profile = () => store.data.info.profile || {};
@@ -9,31 +9,19 @@ export const records = (item: string): Rec[] => Object.entries(store.data.record
 export const timeline = () => Object.entries(store.data.timeline).map(([id, t]) => ({ ...t, id }) as { id: string; title: string; date?: string; desc?: string }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 export const courses = () => Object.entries(store.data.courses).map(([id, t]) => ({ ...t, id }) as { id: string; title: string; org?: string; hours?: string; date?: string }).sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 
-const mean = (v: number[]) => v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
-export const val = (id: string, p: Period) => { const v = item(id)[p]; return v && v >= 1 && v <= 5 ? v : null; };
-export const latest = (id: string) => val(id, 'fin') ?? val(id, 'mid');
-export function secAvg(s: Section, p: Period | 'latest') {
-  const ids = secIds(s), v = ids.map(i => p === 'latest' ? latest(i) : val(i, p)).filter((x): x is number => !!x);
-  return { avg: mean(v), rated: v.length, total: ids.length };
-}
-/* المتوسط الموزون على العناصر التي قُيّم منها بند واحد على الأقل */
-export function total(p: Period | 'latest') {
-  let sum = 0, w = 0, rated = 0;
-  SECTIONS.forEach(s => { const a = secAvg(s, p); rated += a.rated; if (a.avg) { sum += a.avg * s.w; w += s.w; } });
-  return { avg: w ? sum / w : null, pct: w ? sum / w / 5 * 100 : null, rated, total: ORDER.length };
-}
 export const status = (id: string) => item(id).status || 'none';
 export const done = (ids = ORDER) => ids.filter(i => status(i) === 'done').length;
 export const progress = (ids = ORDER) => ids.length ? done(ids) / ids.length : 0;
 export const evOf = (id: string) => evidence().filter(e => e.items?.includes(id));
+/* شواهد القسم دون تكرار */
+export const secEv = (ids: string[]) => new Set(ids.flatMap(i => evOf(i).map(e => e.id))).size;
+/* اكتمال البند من 0 إلى 1 */
+export const fillOf = (id: string) => ({ done: 1, doing: .45 } as Record<string, number>)[status(id)] || 0;
 export const pageFilled = (i: number) => { const p = PAGES[i]; return p.courses ? courses().length > 0 : !!p.f?.some(f => profile()[f[0]]); };
 export const infoProgress = () => PAGES.filter((_, i) => pageFilled(i)).length / PAGES.length;
 /* تقدّم كل قسم من الاثني عشر، بترتيب الإلكترونات */
 export const electrons = () => [infoProgress(), ...SECTIONS.map(s => progress(secIds(s)))];
 
-export const f1 = (v: number | null | undefined) => v == null ? '–' : (Math.round(v * 10) / 10).toString();
-export const pc = (v: number | null | undefined) => v == null ? '–' : Math.round(v) + '%';
-export const grade = (a: number | null | undefined) => a == null ? 'لم يُقيّم بعد' : SCALE[Math.min(5, Math.max(1, Math.round(a)))];
 const HF = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long', year: 'numeric' });
 export const dt = (v?: string | number) => { if (!v) return ''; const d = typeof v === 'number' ? new Date(v) : new Date(v + 'T12:00'); return isNaN(+d) ? '' : HF.format(d); };
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };

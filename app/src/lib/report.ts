@@ -1,10 +1,10 @@
 // @ts-nocheck
 /* محرك تقارير مستقل: مكتوب بصيغة مختصرة لأن كل دالة ترسم إحداثيات على صفحة. */
-import { SECTIONS, ITEMS, ORDER, SCALE, STATUS, secIds } from '../data/structure';
+import { SECTIONS, ITEMS, ORDER, STATUS, secIds } from '../data/structure';
 import { RECORDS } from '../data/records';
 import { ELEMENTS } from '../data/chem';
 import { fileUrl } from './store';
-import { profile, report, item, evidence, evOf, records, courses, val, latest, secAvg, total, done, progress, status, electrons, f1, pc, grade, dt } from './calc';
+import { profile, report, item, evidence, evOf, records, courses, done, progress, status, electrons, secEv, dt } from './calc';
 
 /* محرك التقارير: يرسم صفحات A4 على canvas (تشكيل عربي سليم على كل جهاز) ثم يجمعها في PDF.
    المعاينة على الشاشة هي الصفحة نفسها التي تُطبع. */
@@ -71,17 +71,10 @@ export class Flow {
     });
     this.y += 16;
   }
-  bars(rows) { // [اسم، نصفي، نهائي]
-    const rx = A4.w - A4.m, lw = 285, bx = A4.m + 44, bw = rx - lw - bx - 12;
-    rows.forEach(([t, a, b]) => {
-      this.need(36); const y = this.y;
-      this.put(t, rx, y + 20, FT(12.5), INK);
-      [[a, '#9dbba6', 5], [b, EM, 17]].forEach(([v, c, dy]) => { this.rect(bx, y + dy, bw, 9, '#efebe1', 4); if (v) this.rect(bx + bw - bw * v / 5, y + dy, bw * v / 5, 9, c, 4); this.put(f1(v), bx - 10, y + dy + 9, FT(11, 600), v ? INK : MUT, 'center'); });
-      this.y += 36;
-    });
-    this.need(26);
-    this.rect(rx - 12, this.y + 4, 12, 9, '#9dbba6', 2); this.put('المراجعة النصف سنوية', rx - 18, this.y + 13, FT(11), MUT);
-    this.rect(rx - 170, this.y + 4, 12, 9, EM, 2); this.put('المراجعة النهائية', rx - 188, this.y + 13, FT(11), MUT); this.y += 30;
+  bars(rows) { // [اسم، نسبة من 0 إلى 1، نص]
+    const rx = A4.w - A4.m, lw = 285, bx = A4.m + 70, bw = rx - lw - bx - 12;
+    rows.forEach(([t, v, n]) => { this.need(30); const y = this.y; this.put(t, rx, y + 18, FT(12.5), INK); this.rect(bx, y + 8, bw, 11, '#efebe1', 4); if (v) this.rect(bx + bw - bw * v, y + 8, bw * v, 11, EM, 4); this.put(n, bx - 34, y + 18, FT(11.5, 600), INK, 'center'); this.y += 30; });
+    this.y += 10;
   }
 }
 
@@ -97,7 +90,7 @@ export function paint(cv, flow, i, scale) {
 }
 
 export const Rep: any = {
-  KINDS: { form: 'نموذج تقييم أداء المعلمة حسب البنود', blank: 'نموذج فارغ للتعبئة باليد', full: 'ملف الأداء المهني الكامل', section: 'تقرير قسم واحد', exec: 'ملخص التقييم', results: 'نتائج التقييم الموزونة', compare: 'مقارنة النصفية بالنهائية', evidence: 'تقرير الشواهد', notes: 'نقاط القوة والتوصيات', extra: 'إضافات المعلمة' },
+  KINDS: { full: 'ملف الأداء المهني الكامل', section: 'تقرير قسم واحد', exec: 'ملخص الملف', evidence: 'تقرير الشواهد', notes: 'نقاط القوة والتوصيات', extra: 'إضافات المعلمة' },
 
   cover(f, title, sub) {
     f.p.bare = 1; f.rect(0, 0, A4.w, A4.h, '#0b3b30');
@@ -124,28 +117,19 @@ export const Rep: any = {
     const cs = courses();
     if (cs.length) { f.h2('الدورات والشهادات'); f.table([{ t: 'الدورة', w: 45 }, { t: 'الجهة', w: 27 }, { t: 'الساعات', w: 10, al: 'center' }, { t: 'التاريخ', w: 18 }], cs.map(c => [c.title, c.org || '—', c.hours || '—', dt(c.date) || '—'])); }
   },
-  exec(f, src) {
-    const m = total('mid', src), n = total('fin', src);
-    f.h1('ملخص التقييم', '');
-    const best = SECTIONS.map(s => ({ s, a: secAvg(s, 'latest', src).avg })).filter(x => x.a).sort((a, b) => b.a - a.a);
-    f.text(`اكتمل توثيق ${done()} بندًا من ${ORDER.length} (${pc(progress() * 100)})، وأُرفق ${evidence().length} شاهدًا.` + (n.avg ? ` بلغ المتوسط الموزون في المراجعة النهائية ${f1(n.avg)} من 5 (${grade(n.avg)}).` : m.avg ? ` بلغ المتوسط الموزون في المراجعة النصف سنوية ${f1(m.avg)} من 5 (${grade(m.avg)}).` : ' لم تُرصد تقديرات بعد.') + (best.length > 1 ? ` أعلى العناصر: ${best[0].s.t}.` : ''), { z: 15, after: 14 });
-    f.table([{ t: 'المؤشر', w: 40 }, { t: 'النصف سنوية', w: 30, al: 'center' }, { t: 'النهائية', w: 30, al: 'center' }], [['المتوسط الموزون من 5', f1(m.avg), f1(n.avg)], ['النسبة', pc(m.pct), pc(n.pct)], ['التقدير', grade(m.avg), grade(n.avg)], ['البنود المقيّمة', `${m.rated} من ${m.total}`, `${n.rated} من ${n.total}`]]);
-    f.h2('متوسط كل عنصر'); f.bars(SECTIONS.map(s => [s.t, secAvg(s, 'mid', src).avg, secAvg(s, 'fin', src).avg]));
+  exec(f) {
+    f.h1('ملخص الملف', '');
+    const n = evidence().length, cov = ORDER.filter(i => evOf(i).length).length;
+    f.text(`اكتمل توثيق ${done()} بندًا من ${ORDER.length} (${Math.round(progress() * 100)}%)، وأُرفق ${n} شاهدًا تغطي ${cov} بندًا.`, { z: 15, after: 14 });
+    f.table([{ t: 'م', w: 6, al: 'center' }, { t: 'القسم', w: 52 }, { t: 'المكتمل', w: 21, al: 'center' }, { t: 'الشواهد', w: 21, al: 'center' }], SECTIONS.map((s, i) => { const ids = secIds(s); return [String(i + 1), s.t, `${done(ids)} من ${ids.length}`, String(secEv(ids))]; }));
+    f.h2('بنود لها شواهد في كل قسم'); f.bars(SECTIONS.map(s => { const ids = secIds(s), c = ids.filter(i => evOf(i).length).length; return [s.t, c / ids.length, `${c} من ${ids.length}`]; }));
   },
-  results(f, src) {
-    f.h1('نتائج التقييم', '');
-    const m = total('mid', src), n = total('fin', src), wd = (s, p) => { const a = secAvg(s, p, src).avg; return a ? f1(a / 5 * s.w) : '–'; };
-    f.table([{ t: 'م', w: 6, al: 'center' }, { t: 'عنصر التقييم', w: 44 }, { t: 'الوزن', w: 10, al: 'center' }, { t: 'النصف سنوية من 5', w: 14, al: 'center' }, { t: 'النهائية من 5', w: 13, al: 'center' }, { t: 'الدرجة الموزونة', w: 13, al: 'center' }],
-      [...SECTIONS.map((s, i) => [String(i + 1), s.t, s.w + '%', f1(secAvg(s, 'mid', src).avg), f1(secAvg(s, 'fin', src).avg), wd(s, 'fin') !== '–' ? wd(s, 'fin') : wd(s, 'mid')]), { fill: 1, c: ['', 'المتوسط الموزون', '100%', f1(m.avg), f1(n.avg), pc(n.pct ?? m.pct)] }]);
-    f.text('سلّم التقدير: ' + [5, 4, 3, 2, 1].map(k => `${k} ${SCALE[k]}`).join('، ') + '.', { z: 12, c: MUT, after: 2 });
-    f.text('تُحسب الدرجة الموزونة من المراجعة النهائية، فإن لم تُرصد فمن النصف سنوية. يُحسب المتوسط من البنود المقيّمة وحدها.', { z: 12, c: MUT });
-  },
-  section(f, s, src) {
-    const ids = secIds(s), a = secAvg(s, 'mid', src), b = secAvg(s, 'fin', src);
-    f.h1(s.t, `الوزن ${s.w}%، المكتمل ${done(ids)} من ${ids.length}، النصف سنوية ${f1(a.avg)}، النهائية ${f1(b.avg)}`);
-    f.table([{ t: 'م', w: 6, al: 'center' }, { t: 'البند', w: 27 }, { t: 'النصف سنوية', w: 11, al: 'center' }, { t: 'النهائية', w: 10, al: 'center' }, { t: 'الوصف والشواهد', w: 46 }], ids.map((id, i) => {
+  section(f, s) {
+    const ids = secIds(s);
+    f.h1(s.t, `الوزن ${s.w}%، المكتمل ${done(ids)} من ${ids.length}، الشواهد ${secEv(ids)}`);
+    f.table([{ t: 'م', w: 6, al: 'center' }, { t: 'البند', w: 30 }, { t: 'الوصف والشواهد', w: 64 }], ids.map((id, i) => {
       const it = item(id), ev = evOf(id);
-      return [String(i + 1), ITEMS[id].t, String(val(id, 'mid', src) ?? '–'), String(val(id, 'fin', src) ?? '–'), [it.desc, ev.length && 'الشواهد: ' + ev.map(e => e.title).join('، '), it.note && 'ملاحظة المعلمة: ' + it.note].filter(Boolean).join('\n') || '—'];
+      return [String(i + 1), ITEMS[id].t, [it.desc, ev.length && 'الشواهد: ' + ev.map(e => e.title).join('، '), it.note && 'ملاحظة المعلمة: ' + it.note].filter(Boolean).join('\n') || '—'];
     }));
     ids.forEach((id: string) => {
       const rs = records(id); if (!rs.length) return; const fm = RECORDS[id];
@@ -153,59 +137,11 @@ export const Rep: any = {
       f.table(fm.f.map(x => ({ t: x.t, w: x.type === 'a' ? 30 : x.type === 'n' ? 11 : 17 })), rs.map(r => fm.f.map(x => (x.type === 'd' ? dt(r.v[x.k]) : r.v[x.k]) || '—')), 11.5);
     });
   },
-  compare(f, src) {
-    f.h1('مقارنة المراجعة النصف سنوية بالنهائية', '');
-    const m = total('mid', src), n = total('fin', src), ch = (a: number | null, b: number | null) => a && b ? (b - a > .049 ? '+' : '') + f1(b - a) : '–';
-    f.table([{ t: 'القسم', w: 46 }, { t: 'النصف سنوية', w: 18, al: 'center' }, { t: 'النهائية', w: 18, al: 'center' }, { t: 'التغير', w: 18, al: 'center' }], [...SECTIONS.map(s => { const a = secAvg(s, 'mid', src).avg, b = secAvg(s, 'fin', src).avg; return [s.t, f1(a), f1(b), '\u200e' + ch(a, b)]; }), { fill: 1, c: ['المتوسط الموزون', f1(m.avg), f1(n.avg), '\u200e' + ch(m.avg, n.avg)] }]);
-    f.h2('الرسم البياني'); f.bars(SECTIONS.map(s => [s.t, secAvg(s, 'mid', src).avg, secAvg(s, 'fin', src).avg]));
-    const mv = ORDER.filter(i => val(i, 'mid', src) && val(i, 'fin', src) && val(i, 'mid', src) !== val(i, 'fin', src));
-    if (mv.length) { f.h2('بنود تغيّر تقديرها'); f.table([{ t: 'البند', w: 64 }, { t: 'النصف سنوية', w: 18, al: 'center' }, { t: 'النهائية', w: 18, al: 'center' }], mv.map(i => [ITEMS[i].t, String(val(i, 'mid', src)), String(val(i, 'fin', src))])); }
-  },
   async evidence(f) {
     const n = evidence().length, cov = ORDER.filter(i => evOf(i).length).length;
     f.h1('تقرير الشواهد', `عدد الشواهد ${n}، وتغطي ${cov} من ${ORDER.length} بندًا`);
     f.table([{ t: 'القسم', w: 56 }, { t: 'الشواهد', w: 16, al: 'center' }, { t: 'بنود لها شاهد', w: 28, al: 'center' }], SECTIONS.map(s => { const ids = secIds(s); return [s.t, String(new Set(ids.flatMap(i => evOf(i).map(e => e.id))).size), `${ids.filter(i => evOf(i).length).length} من ${ids.length}`]; }));
     await this.gallery(f);
-  },
-  /* النموذج المعتمد: التخطيط نفسه لنموذج تقييم أداء المعلمة حسب البنود */
-  form(f, src, opt: { blank?: boolean } = {}) {
-    const X = A4.w - A4.m, W = X - A4.m, G = '#e2efda', K = '#4a5650', r = report();
-    const box = (x, y, w, h, fill) => { if (fill) f.rect(x, y, w, h, fill); f.op(g => { g.strokeStyle = K; g.lineWidth = .8; g.strokeRect(x, y, w, h); }); };
-    const mid = (t, x, y, w, h, z = 11.5, b = 400, c = INK) => { const l = wrap(t, FT(z, b), w - 8), lh = z * 1.5, y0 = y + (h - l.length * lh) / 2; l.forEach((s, i) => f.put(s, x + w / 2, y0 + lh * (i + .74), FT(z, b), c, 'center')); };
-    const day = d => d ? new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(new Date(d + 'T12:00')) : '';
-    f.y -= 14; f.text('نموذج تقييم أداء المعلمة حسب البنود', { z: 21, w: 600, d: 1, c: EM, x: A4.w / 2, al: 'center', after: 8 });
-    const row = (cells, h = 27) => { let x = X; cells.forEach(([t, w, hd]) => { x -= w; box(x, f.y, w, h, hd && G); mid(t, x, f.y, w, h, 12, hd ? 600 : 400); }); f.y += h; };
-    row([['اسم المعلمة', 130, 1], [profile().name || '', 260], ['المادة', 80, 1], [profile().subject || '', W - 470]]);
-    row([['المراجعة النصف سنوية', 130, 1], ['اليوم', 60, 1], [day(r.midDate), 200], ['التاريخ', 80, 1], [r.midDate ? dt(r.midDate) : '........ / ........ / 14....هـ', W - 470]]);
-    row([['المراجعة النهائية', 130, 1], ['اليوم', 60, 1], [day(r.finDate), 200], ['التاريخ', 80, 1], [r.finDate ? dt(r.finDate) : '........ / ........ / 14....هـ', W - 470]]);
-    f.y += 12;
-    const wE = 46, wI = 214, wS = 24, wD = W - wE - wI - wS * 10, xI = X - wE - wI, xD = xI - wD, xM = xD - wS * 5, xF = A4.m;
-    const head = () => {
-      const y = f.y; box(X - wE, y, wE, 54, G); mid('عناصر التقييم', X - wE, y, wE, 54, 10.5, 600); box(xI, y, wI, 54, G); mid('بنود المتابعة', xI, y, wI, 54, 12.5, 600); box(xD, y, wD, 54, G); mid('الوصف', xD, y, wD, 54, 12.5, 600);
-      [[xM, 'النصف سنوية'], [xF, 'النهائية']].forEach(([x, t]) => { box(x, y, wS * 5, 34, G); mid('سلم التقدير\nالمراجعة ' + t, x, y, wS * 5, 34, 10, 600); for (let k = 1; k <= 5; k++) { box(x + wS * (5 - k), y + 34, wS, 20, G); mid(String(k), x + wS * (5 - k), y + 34, wS, 20, 11, 600); } });
-      f.y += 54;
-    };
-    const tick = (x, y, h) => f.op(g => { const cx = x + wS / 2, cy = y + h / 2; g.strokeStyle = EM; g.lineWidth = 2.4; g.lineCap = g.lineJoin = 'round'; g.beginPath(); g.moveTo(cx - 5.5, cy); g.lineTo(cx - 1.5, cy + 4.5); g.lineTo(cx + 6, cy - 5); g.stroke(); });
-    head();
-    SECTIONS.forEach(s => {
-      let from = f.y; const span = () => { const y = from, h = f.y - from; if (h <= 0) return; box(X - wE, y, wE, h, G); const z = h < 130 ? 10 : 12, l = wrap(s.t, FT(z, 600), h - 8); f.op(g => { g.translate(X - wE / 2, y + h / 2); g.rotate(-Math.PI / 2); g.font = FT(z, 600); g.fillStyle = INK; g.textAlign = 'center'; g.direction = 'rtl'; l.forEach((t, i) => g.fillText(t, 0, (i - (l.length - 1) / 2) * z * 1.35 + z * .35)); }); };
-      const rows = secIds(s).map(id => { let d = wrap((opt.blank ? '' : item(id).desc) || '', FT(9.5), wD - 8); if (d.length > 5) { d = d.slice(0, 5); d[4] += '…'; } return { id, d, h: Math.max(25, wrap(ITEMS[id].t, FT(11.5), wI - 8).length * 17.25 + 7, d.length * 14.25 + 7) }; });
-      const need = Math.min(rows.length, 3); if (rows.slice(0, need).reduce((a, x) => a + x.h, 0) > f.left) { f.page(); f.y -= 14; head(); from = f.y; }
-      rows.forEach(({ id, d, h }) => {
-        if (h > f.left) { span(); f.page(); f.y -= 14; head(); from = f.y; }
-        const y = f.y; box(xI, y, wI, h); mid(ITEMS[id].t, xI, y, wI, h); box(xD, y, wD, h); if (d.join('')) mid(d.join('\n'), xD, y, wD, h, 9.5);
-        [[xM, 'mid'], [xF, 'fin']].forEach(([x, p]) => { const q = opt.blank ? null : val(id, p, src); for (let k = 1; k <= 5; k++) { box(x + wS * (5 - k), y, wS, h); if (q === k) tick(x + wS * (5 - k), y, h); } });
-        f.y += h;
-      });
-      span();
-    });
-    if (f.left < 34) { f.page(); f.y -= 14; }
-    const y = f.y, m = total('mid', src), n = total('fin', src), g1 = t => t.avg ? `${f1(t.avg)} ${grade(t.avg)}` : '';
-    box(xD, y, X - xD, 30, G); mid('التقدير العام', xD, y, X - xD, 30, 13, 600); box(xM, y, wS * 5, 30, G); mid(opt.blank ? '' : g1(m), xM, y, wS * 5, 30, 11, 600); box(xF, y, wS * 5, 30, G); mid(opt.blank ? '' : g1(n), xF, y, wS * 5, 30, 11, 600); f.y += 46;
-    const area = (t, s, min = 3) => { const l = s && s.trim() ? wrap(s, FT(12.5), W - 28) : []; let i = 0; do { const L = l.slice(i, i + 34), h = 38 + Math.max(min, L.length) * 23; if (h > f.left) { f.page(); f.y -= 14; } const y = f.y; box(A4.m, y, W, h); f.put(t, X - 12, y + 24, FT(13, 600)); if (L.length) L.forEach((q, k) => f.put(q, X - 14, y + 48 + k * 23, FT(12.5))); else for (let k = 0; k < min; k++) f.op(g => { g.strokeStyle = '#9aa39d'; g.setLineDash([1.5, 3]); g.beginPath(); g.moveTo(A4.m + 16, y + 52 + k * 23); g.lineTo(X - 16, y + 52 + k * 23); g.stroke(); }); f.y += h; i += 34; } while (i < l.length); };
-    area('الإيجابيات', opt.blank ? '' : r.pos, opt.blank ? 6 : 3); area('التوصيات', opt.blank ? '' : r.rec, opt.blank ? 6 : 3); f.y += 12; area('إضافات من المعلمة', r.add);
-    if (f.left < 82) { f.page(); f.y -= 14; }
-    const yy = f.y, hw = W / 2; [['اسم المعلمة', profile().name, X - hw], ['مديرة المدرسة', profile().principal, A4.m]].forEach(([t, nm, x]) => { box(x, yy, hw, 76, G); f.put(`${t}/ ${nm || '..............................'}`, x + hw - 16, yy + 30, FT(13, 600)); f.put('التوقيع/ ........................................', x + hw - 16, yy + 58, FT(13, 600)); }); f.y += 90;
   },
   blank(f, t, s, n = 8) { f.h2(t); if (s && s.trim()) f.text(s, { z: 14 }); else for (let i = 0; i < n; i++) { f.need(34); f.y += 34; f.line(A4.m, f.y, A4.w - A4.m, f.y); } f.y += 14; },
   notes(f) { f.h1('الإيجابيات والتوصيات'); const r = report(); this.blank(f, 'الإيجابيات', r.pos); this.blank(f, 'التوصيات', r.rec); },
@@ -235,16 +171,15 @@ export const Rep: any = {
     }
     if (col) f.y += 276;
   },
-  async build({ kind, sec, src, gallery }) {
+  async build({ kind, sec, gallery }) {
     await Promise.all(['400 14px "IBM Plex Sans Arabic"', '600 14px "IBM Plex Sans Arabic"', '600 20px "Alexandria Variable"'].map(x => document.fonts.load(x, 'عA'))).catch(() => {});
     const s = SECTIONS.find(x => x.n === sec) || SECTIONS[0], f = new Flow(kind === 'section' ? 'تقرير: ' + s.t : this.KINDS[kind]);
     if (kind === 'full') {
-      this.cover(f, 'ملف الأداء المهني'); f.page(); this.info(f); f.page(); this.exec(f, src); f.page(); this.results(f, src); f.page(); this.form(f, src);
-      SECTIONS.forEach(x => { f.page(); this.section(f, x, src); }); f.page(); this.notes(f); f.page(); this.extra(f); this.sign(f);
+      this.cover(f, 'ملف الأداء المهني'); f.page(); this.info(f); f.page(); this.exec(f);
+      SECTIONS.forEach(x => { f.page(); this.section(f, x); }); f.page(); this.notes(f); f.page(); this.extra(f); this.sign(f);
       if (gallery) await this.gallery(f);
-    } else if (kind === 'section') { this.section(f, s, src); this.sign(f); if (gallery) await this.gallery(f, s.n + '-'); }
-    else if (kind === 'blank') this.form(f, 'self', { blank: true });
-    else { await this[kind](f, src); if (kind !== 'form') this.sign(f); }
+    } else if (kind === 'section') { this.section(f, s); this.sign(f); if (gallery) await this.gallery(f, s.n + '-'); }
+    else { await this[kind](f); this.sign(f); }
     return f;
   },
 
@@ -271,8 +206,8 @@ export const Rep: any = {
   },
   csv() {
     const q = v => { v = String(v ?? ''); if (/^[=+\-@\t]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-    const rows = [['القسم', 'الوزن', 'البند', 'حالة الإنجاز', 'النصف سنوية', 'النهائية', 'عدد الشواهد', 'الوصف', 'ملاحظات المعلمة', 'آخر تحديث']];
-    ORDER.forEach(id => { const x = ITEMS[id], it = item(id); rows.push([x.s.t, x.s.w + '%', x.t, STATUS[status(id)], val(id, 'mid', 'self'), val(id, 'fin', 'self'), evOf(id).length, it.desc, it.note, it.updatedAt ? dt(it.updatedAt) : '']); });
+    const rows = [['القسم', 'الوزن', 'البند', 'حالة الإنجاز', 'عدد الشواهد', 'الوصف', 'ملاحظات المعلمة', 'آخر تحديث']];
+    ORDER.forEach(id => { const x = ITEMS[id], it = item(id); rows.push([x.s.t, x.s.w + '%', x.t, STATUS[status(id)], evOf(id).length, it.desc, it.note, it.updatedAt ? dt(it.updatedAt) : '']); });
     return '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n');
   }
 };

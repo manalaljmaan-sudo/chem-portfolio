@@ -1,35 +1,17 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import gsap from 'gsap';
 import { I } from './icons';
-import { SCALE, STATUS, RUBRIC, type Period } from '../data/structure';
+import { STATUS } from '../data/structure';
 import { store, fileUrl, type Evidence } from '../lib/store';
-import { status, val } from '../lib/calc';
+import { status } from '../lib/calc';
 
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const Icon = ({ n }: { n: string }) => <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={I[n] || ''} /></svg>;
 export const teacher = () => store.role === 'teacher';
 
-/* خمسة إلكترونات في غلاف التكافؤ: كل نقرة تملأ الغلاف حتى التقدير المختار */
-export function Rating({ label, value, on, set }: { label: string; value: number | null; on: boolean; set: (v: number | null) => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  const pick = (k: number) => {
-    const v = value === k ? null : k; set(v);
-    if (v && box.current && !calm()) gsap.fromTo([...box.current.children].slice(0, v), { scale: .7 }, { scale: 1, duration: .45, stagger: .035, ease: 'back.out(2.4)', clearProps: 'scale' });
-  };
-  return <div className="rating"><div ref={box} role="radiogroup" aria-label={label} onKeyDown={e => {
-    const d = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1 }[e.key]; if (!d) return; e.preventDefault();
-    const b = [...box.current!.children] as HTMLElement[]; b[(b.indexOf(document.activeElement as HTMLElement) + d + 5) % 5].focus();
-  }}>{[1, 2, 3, 4, 5].map(k => <button key={k} type="button" role="radio" aria-checked={value === k} aria-label={`${k}: ${SCALE[k]}`} disabled={!on} className={value && value >= k ? 'on' : ''} onClick={() => pick(k)}>{k}</button>)}</div>
-    <span>{value ? SCALE[value] : 'لم يُقيّم بعد'}</span></div>;
-}
-export const rate = (id: string, p: Period, v: number | null) => store.save('items', id, { [p]: v, ...(v && status(id) === 'none' ? { status: 'doing' } : {}) }, 300);
 export const touch = (id: string) => { if (status(id) === 'none') store.save('items', id, { status: 'doing' }); };
 
 export const Status = ({ id }: { id: string }) => { const s = status(id); return <span className={'st ' + s}><i />{STATUS[s]}</span>; };
-/* فلك ذرّي صغير: سهم لأعلى للنصفية وسهم لأسفل للنهائية */
-export const Spins = ({ id }: { id: string }) => { const a = val(id, 'mid'), b = val(id, 'fin'); return <span className="spins" title="النصف سنوية ثم النهائية"><span className={a ? 'on' : ''}><small>نصفي</small>{a ?? '–'}</span><span className={b ? 'on' : ''}><small>نهائي</small>{b ?? '–'}</span></span>; };
-export const Rubric = ({ n, marks = [], open }: { n: string; marks?: (number | null)[]; open?: boolean }) => <details className="rubric" open={open}><summary>معنى كل تقدير في هذا القسم</summary><ol>{[5, 4, 3, 2, 1].map(k => <li key={k} className={marks.includes(k) ? 'on' : ''}><b>{k}</b><div><strong>{SCALE[k]}</strong><p>{RUBRIC[n][k - 1]}</p></div></li>)}</ol><p className="sub">ملخص من الدليل الإرشادي لوزارة التعليم.</p></details>;
-
 export function Area({ value, onChange, rows = 3, ...p }: { value: string; onChange: (v: string) => void; rows?: number; id?: string; disabled?: boolean; name?: string; placeholder?: string }) {
   const r = useRef<HTMLTextAreaElement>(null);
   useEffect(() => { const t = r.current!; t.style.height = 'auto'; t.style.height = t.scrollHeight + 2 + 'px'; }, [value]);
