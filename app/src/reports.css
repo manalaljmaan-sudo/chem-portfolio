@@ -126,3 +126,4 @@
 .k-national .dbody h2{color:#083d28}.k-national .dnum b{color:#a4472f}.k-national .dshots.n5{grid-template-columns:repeat(5,minmax(0,1fr))}.k-national .dshots.n5 button{grid-column:auto!important;grid-row:auto!important}.k-national .dshots.n5 img{aspect-ratio:.86;height:auto;object-position:top;border-radius:2px;box-shadow:0 8px 20px #083d2833}
 @media(min-width:1000px){.k-national .dbody section[data-t]>h2{border-top:0!important;padding-top:28px!important;background:var(--sadu) right top/43px 18px repeat-x}}
 @media(max-width:760px){.k-national .has .mcov{bottom:auto}.k-national .dshots.n5{grid-template-columns:repeat(2,minmax(0,1fr))}.k-national .dshots.n5 button:first-child{grid-column:1/-1!important}}
+@media(max-width:760px){.k-tday .mcov figcaption{display:none}}
