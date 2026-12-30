@@ -9,9 +9,9 @@ import { Icon, calm } from './kit';
 export const Sn = createContext('02');
 const D = 'files/duties/';
 /* صورة الغلاف من شواهد التقرير نفسه، وموضع قصها */
-const COV: Record<string, [string, string, string]> = {
+const COV: Record<string, [string, string, string, string?]> = {
   national: ['sb5-cards', '50% 40%', 'بطاقات «عزّنا بطبعنا» لمناطق المملكة'], hero: ['hero-box', '60% 50%', 'صندوق رسائل «إلى بطل الوطن»'], stations: ['st-read', '40% 50%', 'قراءة درس البطاريات في إحدى المحطات'],
-  attend: ['att-photo', '45% 88%', 'شهادة شكر من إدارة المدرسة'], tday: ['tday-hall', '100% 12%', 'قاعة الاحتفال بيوم المعلم'], radio: ['rad-mic', '40% 55%', 'ركن الإذاعة في ساحة المدرسة'], honor: ['card-star', '50% 50%', 'بطاقة «طالبة متميزة» على غلاف الكتاب'], folders: ['cls-atoms', '50% 62%', 'نماذج الذرة من أعمال الطالبات'], books: ['cls-hive', '50% 60%', 'خلية النحل، نشاط مصحح'],
+  attend: ['att-cine', '50% 30%', 'شهادة الشكر وهدية إدارة المدرسة', 'att-cine'], tday: ['tday-hall', '100% 12%', 'قاعة الاحتفال بيوم المعلم'], radio: ['rad-mic', '40% 55%', 'ركن الإذاعة في ساحة المدرسة'], honor: ['card-star', '50% 50%', 'بطاقة «طالبة متميزة» على غلاف الكتاب'], folders: ['cls-atoms', '50% 62%', 'نماذج الذرة من أعمال الطالبات'], books: ['cls-hive', '50% 60%', 'خلية النحل، نشاط مصحح'],
   inquiry: ['lab-indicator', '50% 60%', 'ألوان الكاشف في مختبر المدرسة'], ai: ['cls-punnett', '50% 14%', 'طالبة تستعمل مختبر مربع بانيت'], grouping: ['cls-timer', '50% 12%', 'مؤقت العمل على السبورة'], formative: ['cls-calc', '60% 40%', 'حل مسائل النسبة المئوية بالكتلة']
 };
 const SHORT: Record<string, string> = { lessons: 'إعداد الدروس', batteries: 'البطاريات', moles: 'مولات المركبات', homework: 'الواجبات', registers: 'السجلات', madrasati: 'مدرستي', attend: 'الدوام', tday: 'يوم المعلم', standby: 'الانتظار', duty: 'المناوبة', activity: 'النشاط', national: 'اليوم الوطني', hero: 'رسالة إلى بطل', radio: 'الإذاعة', initiative: 'المبادرات', curriculum: 'توزيع المنهج', diagnostic: 'التشخيص', skills: 'المهارات', remedial: 'العلاج', enrich: 'الإثراء', folders: 'ملفات الإنجاز', books: 'التصحيح', results: 'النتائج', honor: 'التكريم', nafis: 'نافس' };
@@ -47,6 +47,6 @@ export function Mast({ n, k, t, sub, meta, side, home, back }: { n: string; k: s
     <a className="dback" href={'#' + home}><Icon n="back" />{back}</a>
     <div className="mtx"><b className="msym" aria-hidden="true">{el(n).sym}</b><h1>{t}</h1><p>{sub}</p></div>
     <div className="mfig">{side ? <div className="mside">{side}</div> : <Art n={n} k={k} />}</div>
-    {c && <figure className="mcov"><img src={D + c[0] + '.jpg'} alt={c[2]} style={{ objectPosition: c[1] }} /><figcaption>{c[2]}</figcaption></figure>}
+    {c && <figure className="mcov"><picture>{c[3] && <><source media="(max-width: 760px)" srcSet={D + c[3] + '-w.jpg'} /><source media="(min-width: 1500px)" srcSet={D + c[3] + '-s.jpg'} /></>}<img src={D + c[0] + '.jpg'} alt={c[2]} style={{ objectPosition: c[1] }} /></picture><figcaption>{c[2]}</figcaption></figure>}
     <dl className="mspec">{[['المعلمة', 'منال جمعان الزهراني'] as [string, string], ...meta].map(([a, v]) => <div key={a}><dt>{a}</dt><dd>{v}</dd></div>)}</dl></header>;
 }
