@@ -97,7 +97,7 @@ function Nafis() {
 const docEv = (k: string) => evidence().filter(e => e.doc === k), waitEv = (n: number) => docEv('standby-' + n);
 function Extra({ k, item, empty }: { k: string; item: string; empty?: string }) {
   useStore(); const on = teacher(), l = docEv(k), [look, setLook] = useState<Evidence | null>(null), [ed, setEd] = useState('');
-  return <>{l.length > 0 ? <ul className="dev">{l.map(e => <li key={e.id}><button onClick={() => setLook(e)}><Thumb e={e} /><span>{e.title}</span></button></li>)}</ul> : !on && empty && <p className="sub">{empty}</p>}
+  return <>{l.length > 0 ? <ul className={'dev' + (l.every(e => e.priv) ? ' big' : '')}>{l.map(e => <li key={e.id}><button onClick={() => setLook(e)}><Thumb e={e} /><span>{e.title}</span></button></li>)}</ul> : !on && empty && <p className="sub">{empty}</p>}
     {on && <div className="dadd"><label className="btn"><Icon n="plus" />إضافة شواهد كاملة<input type="file" multiple accept={ACCEPT} hidden onChange={e => { const f = [...e.target.files || []]; if (f.length) uploadAll(f, item, k); e.target.value = ''; }} /></label><p className="sub">لا حاجة إلى حجب الأسماء هنا. تُحفظ الصور خاصةً، ولا يراها إلا أنتِ ومن ترسلين له الرابط الخاص.</p></div>}
     {look && <Preview e={look} close={() => setLook(null)} edit={on ? () => { setEd(look.id); setLook(null); } : undefined} />}{ed && <EvidenceForm key={ed} id={ed} close={() => setEd('')} />}</>;
 }
@@ -109,8 +109,8 @@ function Waits() {
 }
 const WaitBody = ({ w }: { w: Wait }) => <><Sec t="هدف البرنامج"><p>{w.goal}</p>{w.link && <p>{w.link} {w.doc && <Go k={w.doc}>{DOCS.find(d => d.k === w.doc)!.t}</Go>}</p>}</Sec>
   <Sec t="الحضور">{w.size ? <><div className="datt" role="img" aria-label={`${w.a} حاضرة من ${w.size}`}>{Array.from({ length: w.size }, (_, i) => <i key={i} className={i < w.a ? 'on' : ''} />)}</div><p><b>{w.a} من {w.size} طالبة</b>، أي {Math.round(w.a / w.size * 100)}% من الفصل.</p></> : <Nums l={[[w.a, 'طالبة حاضرة']]} />}</Sec>
-  <Sec t="شواهد الحصة">{w.ph && <Shots l={w.ph} />}{w.vid && <div className="dvids">{w.vid.map(([v, t]) => <Vid key={v} v={v} t={t} />)}</div>}<Extra k={'standby-' + w.n} item="02-04" empty={w.ph || w.vid ? undefined : 'لم تُضف شواهد لهذه الحصة بعد.'} /></Sec>
-  <Sec t="استمارة التفعيل"><Shots l={[['standby-' + w.n, 'بيانات الاستمارة، دون كشف الأسماء']]} /></Sec></>;
+  {(w.ph || w.vid || !waitEv(w.n).some(e => e.priv)) && <Sec t="شواهد الحصة">{w.ph && <Shots l={w.ph} />}{w.vid && <div className="dvids">{w.vid.map(([v, t]) => <Vid key={v} v={v} t={t} />)}</div>}{!waitEv(w.n).some(e => e.priv) && <Extra k={'standby-' + w.n} item="02-04" empty={w.ph || w.vid ? undefined : 'لم تُضف شواهد لهذه الحصة بعد.'} />}</Sec>}
+  <Sec t="استمارة التفعيل">{waitEv(w.n).some(e => e.priv) ? <Extra k={'standby-' + w.n} item="02-04" /> : <Shots l={[['standby-' + w.n, 'بيانات الاستمارة، دون كشف الأسماء']]} />}</Sec></>;
 
 /* ---- المناوبة: عشرة إلكترونات على غلافين (2، 8)، ثم تقرير لكل مناوبة ---- */
 function Duties() {
@@ -122,7 +122,7 @@ function Duties() {
 }
 const DutyBody = ({ x }: { x: Duty }) => { const v = 'لا يوجد'; return <><Sec t="ملخص المناوبة"><p>ناوبتُ يوم {x.day} {x.h} 1448هـ مع زميلة من المعلمات، ووقّعنا نموذج المناوبة اليومي. لم تُرصد في هذا اليوم طالبات متأخرات ولا مخالفات.</p></Sec>
   <Sec t="نتيجة الرصد"><ul className="dev2"><li><span>الطالبات المتأخرات</span><b>{v}</b></li><li><span>الطالبات المخالفات</span><b>{v}</b></li></ul></Sec>
-  <Sec t="نموذج المناوبة"><Shots l={[['duty-' + x.n, 'تقرير المناوبة اليومي، ' + x.day + ' ' + x.h]]} /><Src>حُجب اسم الزميلة والتوقيعان في الصورة المنشورة.</Src><Extra k={'duty-' + x.n} item="02-06" /></Sec></>; };
+  <Sec t="نموذج المناوبة">{!docEv('duty-' + x.n).some(e => e.priv) && <><Shots l={[['duty-' + x.n, 'تقرير المناوبة اليومي، ' + x.day + ' ' + x.h]]} /><Src>حُجب اسم الزميلة والتوقيعان في الصورة المنشورة.</Src></>}<Extra k={'duty-' + x.n} item="02-06" /></Sec></>; };
 
 /* ---- تحسين النتائج: مستويات طاقة، وكل طالبة إلكترون ينتقل بين الفترتين ---- */
 function Levels({ x }: { x: Exam }) {
@@ -204,10 +204,10 @@ const BODY: Record<string, { m: [string, string][]; b: ReactNode }> = {
     <Sec t="نموذج: تكليفات درس البطاريات"><Tb h={['البيان', 'الواجب', 'النشاط']} r={[['المطلوب', 'صفحة 153، سؤال 19', 'صفحة 153، سؤال 21'], ['المدة', '4 إلى 18 رجب 1448هـ', '4 إلى 18 رجب 1448هـ'], ['الدرجة', '1، تُضاف إلى سجل الدرجات', '3، تُضاف إلى سجل الدرجات']]} /></Sec>
     <Sec t="إجراءات المتابعة"><ol className="dol"><li>أراجع لوحة التفاعل لمعرفة الواجبات المحلولة من المنشورة.</li><li>أتابع الطالبات اللاتي يظهرن في مستوى «يحتاج متابعة».</li><li>أرصد الواجبات في <Go k="registers">سجل المتابعة</Go> ضمن درجات الفترة.</li></ol></Sec>
     <Sec t="الشواهد"><Shots l={[['madrasati-stats', 'إحصائية المقررين في منصة مدرستي'], ['homework', 'إثراء وواجب درس البطاريات'], ['lesson-activity', 'النشاط التفاعلي']]} /></Sec></> },
-  registers: { m: [['الأداة', 'برنامج المعلم الذكي'], ['السجلان المعروضان', 'الكيمياء 3، العلوم'], ['الخصوصية', 'دون أسماء أو درجات فردية']], b: <>
+  registers: { m: [['الأداة', 'برنامج المعلم الذكي'], ['السجلان المعروضان', 'الكيمياء 3، العلوم'], ['الخصوصية', 'الأسماء للرابط الخاص وحده']], b: <>
     <Sec t="ملخص التقرير"><p>أتابع أداء الطالبات في سجل رقمي لكل فصل، مقسم إلى فترتين. يجمع السجل أعمال الطالبة ومشاركتها وحضورها، فتظهر لي جوانب الضعف مبكرًا.</p></Sec>
     <Sec t="توزيع درجات المتابعة في الكيمياء 3"><p className="sub">اضغطي على أي جزء لتظهر درجته وما رُصد فيه.</p><Ring /><Src>من سجل الثالث الثانوي ب.</Src></Sec>
-    <Sec t="ما أرصده في السجلات"><Acc l={[['الكيمياء 3، الفترة الأولى', 'آخر تحديث 28/12/2026م', 'المشروعات والواجبات والأنشطة والتقويمات والمشاركة.'], ['الكيمياء 3، الفترة الثانية', 'آخر تحديث 7/12/2026م', 'تصحيح الكتاب والملاحظات السلوكية ونسبة الحضور والدرجة الكلية.'], ['العلوم، الفترة الأولى', 'آخر تحديث 15/10/2026م', 'المشروعات والتقارير والمشاركة والتفاعل.'], ['تصنيف الطالبات', 'الأسبوع 18', 'نجمات الأسبوع والشهر والفصل حسب مجموع الدرجات.']]} /><Src>السجلات الأصلية بأسماء الطالبات محفوظة في البرنامج.</Src></Sec></> },
+    <Sec t="ما أرصده في السجلات"><Acc l={[['الكيمياء 3، الفترة الأولى', 'آخر تحديث 28/12/2026م', 'المشروعات والواجبات والأنشطة والتقويمات والمشاركة.'], ['الكيمياء 3، الفترة الثانية', 'آخر تحديث 7/12/2026م', 'تصحيح الكتاب والملاحظات السلوكية ونسبة الحضور والدرجة الكلية.'], ['العلوم، الفترة الأولى', 'آخر تحديث 15/10/2026م', 'المشروعات والتقارير والمشاركة والتفاعل.'], ['تصنيف الطالبات', 'الأسبوع 18', 'نجمات الأسبوع والشهر والفصل حسب مجموع الدرجات.']]} /><Src>السجلات الأصلية بأسماء الطالبات محفوظة في البرنامج.</Src></Sec><Sec t="السجلات كاملة"><Extra k="registers" item="02-19" empty="تظهر السجلات بأسماء الطالبات للمعلمة ولصاحبة الرابط الخاص." /></Sec></> },
   madrasati: { m: [['المواد', 'الكيمياء 1 و3، العلوم، التفكير الناقد'], ['الفصول', 'ستة فصول'], ['تاريخ التقرير', '20 رجب 1448هـ']], b: <>
     <Sec t="ملخص التقرير"><p>يعرض التقرير كيف أفعّل منصة مدرستي في عملي اليومي: إعداد الدروس في الجدول الأسبوعي ورصد الحضور، وإضافة الإثراءات والواجبات والأنشطة إلى الدروس، ثم متابعة تفاعل الطالبات معها، ونشر الخطط الأسبوعية.</p></Sec>
     <Sec t="إحصائية الفصل الدراسي الأول"><Stats /></Sec>

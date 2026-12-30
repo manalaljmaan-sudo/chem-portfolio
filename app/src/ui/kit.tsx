@@ -56,8 +56,9 @@ export function useFile(path?: string) {
 export const pageImgs = (e: Evidence) => /\.pdf#\d+$/.test(e.url || '') ? [e.url!.replace(/\.pdf#(\d+)$/, (_, n) => `-${+n + 1}.jpg`)] : e.pages && e.url ? Array.from({ length: e.pages }, (_, i) => e.url!.replace(/\.pdf$/, `-${i + 1}.jpg`)) : [];
 export const kindOf = (e: Evidence) => e.pages ? 'PDF' : /\.docx$/.test(e.url || '') ? 'مستند' : e.type?.startsWith('image/') ? 'صورة' : e.url ? 'رابط' : e.type === 'application/pdf' ? 'PDF' : e.type?.startsWith('video/') ? 'فيديو' : /presentation|powerpoint/.test(e.type || '') ? 'عرض' : /sheet|excel/.test(e.type || '') ? 'جدول' : /word/.test(e.type || '') ? 'مستند' : 'ملف';
 export function Thumb({ e }: { e: Evidence }) {
-  const pg = pageImgs(e)[0], img = !!pg || e.type?.startsWith('image/'), { url, bad } = useFile(img ? pg || e.path || safeUrl(e.url) : undefined);
-  return img && !bad ? <span className="thumb">{url && <img src={url} alt="" loading="lazy" />}</span> : <span className="thumb k"><Icon n={e.url && !/\.docx$/.test(e.url) ? 'link' : e.type?.startsWith('video/') ? 'play' : 'file'} /><small>{kindOf(e)}</small></span>;
+  const pg = pageImgs(e)[0], img = !!pg || e.type?.startsWith('image/'), lock = !!e.path?.startsWith('enc:'), box = useRef<HTMLSpanElement>(null), [seen, setSeen] = useState(false), { url, bad } = useFile(img && (!lock || seen) ? pg || e.path || safeUrl(e.url) : undefined);
+  useEffect(() => { if (!lock || !box.current) return; const o = new IntersectionObserver(x => { if (x.some(y => y.isIntersecting)) { setSeen(true); o.disconnect(); } }, { rootMargin: '300px' }); o.observe(box.current); return () => o.disconnect(); }, [lock]);
+  return img && !bad ? <span ref={box} className="thumb">{url && <img src={url} alt="" loading="lazy" />}</span> : <span className="thumb k"><Icon n={e.url && !/\.docx$/.test(e.url) ? 'link' : e.type?.startsWith('video/') ? 'play' : 'file'} /><small>{kindOf(e)}</small></span>;
 }
 export const safeUrl = (u?: string) => u && /^https?:\/\//i.test(u) ? u : undefined;
 export const Num = ({ v }: { v: string | number }) => {

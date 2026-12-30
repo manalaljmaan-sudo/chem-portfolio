@@ -120,10 +120,25 @@ class Store {
 export const store = new Store();
 export const useStore = () => { useSyncExternalStore(store.sub, store.snap); return store; };
 
+/* الشواهد بأسماء الطالبات: ملف مشفّر AES-GCM في الموقع، ومفتاحه في سجل الشاهد الخاص بقاعدة البيانات. enc:الملف:المفتاح */
+const opened = new Map<string, Promise<string>>();
+function unseal(path: string) {
+  const old = opened.get(path); if (old) return old;
+  const p = (async () => {
+    const [, f, k] = path.split(':'); if (!/^[a-f0-9]{24}$/.test(f)) throw new Error('path');
+    const r = await fetch(`./files/x/${f}.bin`); if (!r.ok) throw new Error('fetch');
+    const b = new Uint8Array(await r.arrayBuffer()), raw = Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+    return URL.createObjectURL(new Blob([await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, key, b.slice(12))], { type: 'image/jpeg' }));
+  })();
+  opened.set(path, p); p.catch(() => opened.delete(path)); return p;
+}
+
 /* روابط موقّعة مؤقتة للملفات الخاصة */
 const urls = new Map<string, { at: number; p: Promise<string> }>();
 export function fileUrl(path: string) {
   if (/^https:\/\//i.test(path)) return Promise.resolve(path);
+  if (path.startsWith('enc:')) return unseal(path);
   const c = urls.get(path); if (c && Date.now() - c.at < 50 * 60e3) return c.p;
   const p = sb.storage.from(BUCKET).createSignedUrl(path, 3600).then(r => { if (r.error) { urls.delete(path); throw r.error; } return r.data.signedUrl; });
   urls.set(path, { at: Date.now(), p }); return p;
