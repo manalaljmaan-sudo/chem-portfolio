@@ -20,7 +20,7 @@ export async function shrink(f: File, max = 2000): Promise<File> {
   const c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k; const g = c.getContext('2d')!; g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(b, 0, 0, c.width, c.height);
   const o = await new Promise<Blob | null>(r => c.toBlob(r, 'image/jpeg', .86)); return new File([o!], f.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' });
 }
-export async function uploadAll(files: File[], itemId?: string, doc?: string) {
+export async function uploadAll(files: File[], itemId?: string, doc?: string, tag?: string) {
   let last = '', ok = 0; const bad: string[] = [];
   for (const [i, raw] of files.entries()) {
     toast(`يُرفع ${i + 1} من ${files.length}: ${raw.name}`);
@@ -30,7 +30,7 @@ export async function uploadAll(files: File[], itemId?: string, doc?: string) {
       if (!f.type.startsWith('image/') && !Object.values(MIME).includes(f.type)) { bad.push(`${raw.name} نوعه غير مدعوم`); continue; }
       const path = await store.upload(f); last = newId(); ok++;
       const cat = f.type.startsWith('image/') ? 'صور وتوثيق' : /presentation|powerpoint/.test(f.type) ? 'عروض الدروس' : 'ملفات الإنجاز';
-      store.save('evidence', last, { title: raw.name.replace(/\.[^.]+$/, ''), path, type: f.type, size: f.size, cat, tags: [], date: today(), items: itemId ? [itemId] : [], ...(doc ? { doc, priv: true } : {}), createdAt: Date.now() }, 20);
+      store.save('evidence', last, { title: raw.name.replace(/\.[^.]+$/, ''), path, type: f.type, size: f.size, cat, tags: tag ? [tag] : [], date: today(), items: itemId ? [itemId] : [], ...(doc ? { doc, priv: true } : {}), createdAt: Date.now() }, 20);
       if (itemId) touch(itemId);
     } catch { bad.push(`تعذر رفع ${raw.name}`); }
   }
@@ -39,9 +39,9 @@ export async function uploadAll(files: File[], itemId?: string, doc?: string) {
 }
 
 /* ---- الشاهد: إضافة رابط أو تعديل ---- */
-export function EvidenceForm({ id, preset, close }: { id?: string; preset?: string; close: () => void }) {
+export function EvidenceForm({ id, preset, tag, close }: { id?: string; preset?: string; tag?: string; close: () => void }) {
   const old = id ? store.data.evidence[id] as Evidence : undefined, link = !old?.path;
-  const [o, set] = useState({ title: old?.title || '', url: old?.url || '', cat: old?.cat || CATS[0], tags: (old?.tags || []).join('، '), date: old?.date || today(), desc: old?.desc || '' });
+  const [o, set] = useState({ title: old?.title || '', url: old?.url || '', cat: old?.cat || CATS[0], tags: (old?.tags || (tag ? [tag] : [])).join('، '), date: old?.date || today(), desc: old?.desc || '' });
   const [sel, setSel] = useState<string[]>(old?.items || (preset ? [preset] : [])), [q, setQ] = useState('');
   const up = (k: string) => (v: string) => set({ ...o, [k]: v });
   const submit = (e: React.FormEvent) => {
@@ -69,9 +69,9 @@ export function Preview({ e, close, edit }: { e: Evidence; close: () => void; ed
 }
 
 /* ---- ربط شواهد موجودة ببند ---- */
-export function PickEvidence({ item, close }: { item: string; close: () => void }) {
+export function PickEvidence({ item, tag, close }: { item: string; tag?: string; close: () => void }) {
   const l = evidence().filter(e => !e.items?.includes(item)), [sel, setSel] = useState<string[]>([]);
-  return <Modal title="ربط شواهد من المكتبة" close={close} foot={l.length ? <button className="btn" disabled={!sel.length} onClick={() => { sel.forEach(id => store.save('evidence', id, { items: [...(store.data.evidence[id].items || []), item] }, 30)); touch(item); toast(`رُبط ${evCount(sel.length)}.`); close(); }}>ربط المحدد</button> : undefined}>
+  return <Modal title="ربط شواهد من المكتبة" close={close} foot={l.length ? <button className="btn" disabled={!sel.length} onClick={() => { sel.forEach(id => store.save('evidence', id, { items: [...(store.data.evidence[id].items || []), item], ...(tag ? { tags: [...new Set([...(store.data.evidence[id].tags || []), tag])] } : {}) }, 30)); touch(item); toast(`رُبط ${evCount(sel.length)}.`); close(); }}>ربط المحدد</button> : undefined}>
     {l.length ? <div className="linker"><div className="lst">{l.map(e => <label key={e.id}><input type="checkbox" checked={sel.includes(e.id)} onChange={() => setSel(sel.includes(e.id) ? sel.filter(x => x !== e.id) : [...sel, e.id])} /><span>{e.title}<small>{e.cat}</small></span></label>)}</div></div> : <p className="sub">لا شواهد أخرى في المكتبة. ارفعي ملفًا جديدًا من صفحة البند.</p>}</Modal>;
 }
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ITEMS, type Section } from '../data/structure';
+import { AXES, ITEMS, type Section } from '../data/structure';
 import { evOf, fillOf, item, status } from '../lib/calc';
 import { Icon, Status } from './kit';
 
@@ -9,7 +9,7 @@ const Foot = ({ id }: { id: string }) => <footer><Status id={id} /><Ev id={id} /
 type L = (p: { s: Section; ids: string[] }) => React.ReactElement;
 
 /* 02 مندليف: ثمانية عشر بندًا في ثماني عشرة مجموعة */
-const Groups: L = ({ ids }) => <ol className="groups">{ids.map((id, i) => <li key={id}><a href={href(id)} className={status(id)}><i className="fill" style={{ height: fillOf(id) * 100 + '%' }} /><span className="z">{i + 1}</span><h3>{ITEMS[id].t}</h3><Foot id={id} /></a></li>)}</ol>;
+const Groups: L = ({ ids }) => <ol className="groups">{ids.map((id, i) => <li key={id}><a href={href(id)} className={status(id)}><i className="fill" style={{ height: fillOf(id) * 100 + '%' }} /><span className="z">{i + 1}</span><h3>{ITEMS[id].t}</h3>{AXES[id] && <ul>{AXES[id].map(x => <li key={x[0]}>{x[0]}</li>)}</ul>}<Foot id={id} /></a></li>)}</ol>;
 /* 03 باولنغ: سلسلة ذرات مترابطة، وتكبر الذرة مع كل شاهد */
 const Chain: L = ({ ids }) => <ol className="chain">{ids.map((id, i) => { const n = evOf(id).length; return <li key={id} className={status(id)}><a href={href(id)}><i style={{ ['--k' as any]: Math.min(1 + n * .15, 1.6) }}>{n || ''}</i><div><h3>{ITEMS[id].t}</h3><Foot id={id} /></div></a>{i < ids.length - 1 && <span className="bond" />}</li>; })}</ol>;
 /* 04 لويس: حلقة سداسية تتوسطها الطالبة، وبين كل بندين زوج إلكترونات مشترك */

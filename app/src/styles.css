@@ -234,3 +234,5 @@ dialog,dialog.wide{width:100%;max-width:100%;margin:auto 0 0;border-radius:14px 
 .dbody p+.dtab,.dbody .dul+.dtab,.dbody .dtab+.dshots,.dbody .dshots+.dshots,.dbody .dul+p,.dbody .dul+.dshots,.dbody div+.dshots,.dbody .dacc+p,.dbody .dtab+p:not(.dsrc),.dbody .dnum+p{margin-top:14px}
 .dvids{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,300px));gap:14px}.dvid{margin:14px 0 0;max-width:300px}.dvid video{width:100%;display:block;border-radius:4px;background:var(--em)}.dvid figcaption{font-size:14px;color:var(--mut);margin-top:6px}
 .dbody .dshell+p{margin-top:16px}
+
+.groups a ul{list-style:none;margin:6px 0 10px;padding:0;font-size:13px;line-height:1.75;color:#355347}.axes{margin-top:4px}
