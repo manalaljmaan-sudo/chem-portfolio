@@ -11,14 +11,14 @@ const D = 'files/duties/';
 /* صورة الغلاف من شواهد التقرير نفسه، وموضع قصها */
 const COV: Record<string, [string, string, string]> = {
   national: ['sb5-cards', '50% 40%', 'بطاقات «عزّنا بطبعنا» لمناطق المملكة'], hero: ['hero-box', '60% 50%', 'صندوق رسائل «إلى بطل الوطن»'], stations: ['st-read', '40% 50%', 'قراءة درس البطاريات في إحدى المحطات'],
-  honor: ['card-star', '50% 50%', 'بطاقة «طالبة متميزة» على غلاف الكتاب'], folders: ['cls-atoms', '50% 62%', 'نماذج الذرة من أعمال الطالبات'], books: ['cls-hive', '50% 60%', 'خلية النحل، نشاط مصحح'],
+  radio: ['rad-mic', '40% 55%', 'ركن الإذاعة في ساحة المدرسة'], honor: ['card-star', '50% 50%', 'بطاقة «طالبة متميزة» على غلاف الكتاب'], folders: ['cls-atoms', '50% 62%', 'نماذج الذرة من أعمال الطالبات'], books: ['cls-hive', '50% 60%', 'خلية النحل، نشاط مصحح'],
   inquiry: ['lab-indicator', '50% 60%', 'ألوان الكاشف في مختبر المدرسة'], ai: ['cls-punnett', '50% 14%', 'طالبة تستعمل مختبر مربع بانيت'], grouping: ['cls-timer', '50% 12%', 'مؤقت العمل على السبورة'], formative: ['cls-calc', '60% 40%', 'حل مسائل النسبة المئوية بالكتلة']
 };
-const SHORT: Record<string, string> = { lessons: 'إعداد الدروس', batteries: 'البطاريات', moles: 'مولات المركبات', homework: 'الواجبات', registers: 'السجلات', madrasati: 'مدرستي', standby: 'الانتظار', duty: 'المناوبة', activity: 'النشاط', national: 'اليوم الوطني', hero: 'رسالة إلى بطل', initiative: 'المبادرات', curriculum: 'توزيع المنهج', diagnostic: 'التشخيص', skills: 'المهارات', remedial: 'العلاج', enrich: 'الإثراء', folders: 'ملفات الإنجاز', books: 'التصحيح', results: 'النتائج', honor: 'التكريم', nafis: 'نافس' };
+const SHORT: Record<string, string> = { lessons: 'إعداد الدروس', batteries: 'البطاريات', moles: 'مولات المركبات', homework: 'الواجبات', registers: 'السجلات', madrasati: 'مدرستي', standby: 'الانتظار', duty: 'المناوبة', activity: 'النشاط', national: 'اليوم الوطني', hero: 'رسالة إلى بطل', radio: 'الإذاعة', initiative: 'المبادرات', curriculum: 'توزيع المنهج', diagnostic: 'التشخيص', skills: 'المهارات', remedial: 'العلاج', enrich: 'الإثراء', folders: 'ملفات الإنجاز', books: 'التصحيح', results: 'النتائج', honor: 'التكريم', nafis: 'نافس' };
 const sib = (n: string) => DOCS.filter(d => d.item.startsWith(n + '-'));
 
 /* 02: تقارير القسم خلايا في جدول، والتقرير المفتوح هو الخلية المضيئة */
-const CELL = [[1, 1], [6, 1], [1, 2], [2, 2], [4, 2], [5, 2], [6, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3]];
+const CELL = [[1, 1], [6, 1], [1, 2], [2, 2], [3, 2], [4, 2], [5, 2], [6, 2], [1, 3], [2, 3], [3, 3], [4, 3], [5, 3], [6, 3]];
 const Table = ({ k }: { k: string }) => <nav className="mtab" aria-label="تقارير القسم">{sib('02').map((d, i) => <a key={d.k} href={'#r-' + d.k} aria-current={d.k === k ? 'page' : undefined} style={CELL[i] ? { gridColumn: CELL[i][0], gridRow: CELL[i][1] } : undefined}><small>{i + 1}</small><span>{SHORT[d.k] || d.t}</span></a>)}</nav>;
 /* 06: تقارير القسم مستويات طاقة، والإلكترون على المستوى المفتوح */
 const Rungs = ({ k }: { k: string }) => <nav className="mlev" aria-label="تقارير القسم">{sib('06').map(d => <a key={d.k} href={'#r-' + d.k} aria-current={d.k === k ? 'page' : undefined}><span>{SHORT[d.k] || d.t}</span></a>).reverse()}</nav>;
