@@ -4,6 +4,7 @@ import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
 import './styles.css';
+import './cine.css';
 import App from './App';
 import { store } from './lib/store';
 /* إن بقيت الصفحة مفتوحة وصدرت نسخة جديدة، تُحدَّث عند العودة إليها. لا تُقاطع كتابة ولا نافذة مفتوحة. */

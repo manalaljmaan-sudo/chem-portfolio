@@ -6,6 +6,7 @@ import { shareCode } from './lib/supabase';
 import { store, useStore, type Evidence } from './lib/store';
 import { DOCS, back, docOf } from './data/docs';
 import { electrons, fold } from './lib/calc';
+import { cineOn } from './ui/Cine';
 import { FlatAtom, secHref, secName } from './ui/Atom';
 import { Share } from './ui/Share';
 import { Icon, Modal, Notices, calm } from './ui/kit';
@@ -45,20 +46,21 @@ function Finder({ close }: { close: () => void }) {
   return <Modal title="البحث في الملف" close={close}><div className="srch"><Icon n="search" /><input type="search" autoFocus value={q} onChange={e => set(e.target.value)} placeholder="بند أو قسم أو شاهد" aria-label="بحث" onKeyDown={e => { if (e.key === 'Enter' && r[0]) { location.hash = r[0][0]; close(); } }} /></div><div className="found">{r.map((x, i) => <a key={i} href={x[0]} onClick={close}>{x[1]}<small>{x[2]}</small></a>)}{!r.length && <p className="sub">لا نتيجة. جرّبي كلمة أقصر.</p>}</div></Modal>;
 }
 function Shell() {
-  const s = useStore(), h = useHash(), { nav, el: view } = page(h), [open, setOpen] = useState(false), [rail, setRail] = useState(() => { try { return !!localStorage.getItem('chem-rail'); } catch { return false; } }), [find, setFind] = useState(false), [share, setShare] = useState(false), owner = s.role === 'teacher', main = useRef<HTMLElement>(null), e = electrons(), first = useRef(true);
+  const s = useStore(), h = useHash(), { nav, el: view } = page(h), [open, setOpen] = useState(false), [rail, setRail] = useState(() => { try { return !!localStorage.getItem('chem-rail'); } catch { return false; } }), [find, setFind] = useState(false), [peek, setPeek] = useState(false), [, face] = useState(0), film = (nav === 'home' || h.startsWith('s-')) && cineOn(), slim = film ? !peek : rail, [share, setShare] = useState(false), owner = s.role === 'teacher', main = useRef<HTMLElement>(null), e = electrons(), first = useRef(true);
   useLayoutEffect(() => {
     const y = back.h === h ? back.y : 0; scrollTo(0, y); if (y) { requestAnimationFrame(() => scrollTo(0, y)); setTimeout(() => scrollTo(0, y), 80); } if (!h.startsWith('r-')) back.h = ''; setOpen(false); if (first.current) { first.current = false; return; } main.current?.focus({ preventScroll: true });
     if (nav === 'home' || calm()) return; const t = gsap.fromTo(main.current, { opacity: 0 }, { opacity: 1, duration: .22, ease: 'power1.out', clearProps: 'opacity' }); return () => { t.kill(); gsap.set(main.current, { clearProps: 'opacity' }); };
   }, [h]);
   useEffect(() => { const f = (x: KeyboardEvent) => { if ((x.metaKey || x.ctrlKey) && x.key === 'k') { x.preventDefault(); setFind(true); } if (x.key === 'Escape') setOpen(false); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
-  const toggle = () => { if (innerWidth < 900) return setOpen(!open); setRail(!rail); try { localStorage.setItem('chem-rail', rail ? '' : '1'); } catch { /* تفضيل غير محفوظ */ } };
+  useEffect(() => { const f = () => face(x => x + 1); addEventListener('chem-face', f); return () => removeEventListener('chem-face', f); }, []);
+  const toggle = () => { if (innerWidth < 900) return setOpen(!open); if (film) return setPeek(!peek); setRail(!rail); try { localStorage.setItem('chem-rail', rail ? '' : '1'); } catch { /* تفضيل غير محفوظ */ } };
   const cur = (k: string) => nav === k ? 'page' as const : undefined;
-  return <div className={'app' + (open ? ' open' : '') + (rail ? ' rail' : '')}><a className="skip" href="#main" onClick={x => { x.preventDefault(); main.current?.focus(); }}>تجاوز إلى المحتوى</a>
+  return <div className={'app' + (open ? ' open' : '') + (slim ? ' rail' : '')}><a className="skip" href="#main" onClick={x => { x.preventDefault(); main.current?.focus(); }}>تجاوز إلى المحتوى</a>
     <aside id="side"><a className="brand" href="#home" aria-label="الرئيسية"><svg viewBox="0 0 40 40" aria-hidden="true"><ellipse cx="20" cy="20" rx="17" ry="7" /><ellipse cx="20" cy="20" rx="17" ry="7" transform="rotate(60 20 20)" /><ellipse cx="20" cy="20" rx="17" ry="7" transform="rotate(-60 20 20)" /><circle cx="20" cy="20" r="3.4" /></svg><span>ملف الأداء المهني</span></a>
       <nav aria-label="التنقل الرئيسي"><a href="#home" aria-current={cur('home')} title="الرئيسية"><Icon n="home" /><span>الرئيسية</span></a><hr />
         {ELEMENTS.map((x, i) => <a key={x.n} href={secHref(x.n)} aria-current={cur(x.n)} title={secName(x.n)}><b className={'chip' + (e[i] >= 1 ? ' full' : '')} dir="ltr" style={{ ['--p' as any]: e[i] }}>{el(x.n).sym}</b><span>{secName(x.n)}</span></a>)}<hr />
         {LINKS.map(l => <a key={l[0]} href={'#' + l[0]} aria-current={cur(l[0])} title={l[2]}><Icon n={l[1]} /><span>{l[2]}</span></a>)}</nav></aside><div id="shade" onClick={() => setOpen(false)} />
-    <div id="page"><header id="top"><button className="ib" onClick={toggle} aria-label="إظهار القائمة أو طيّها" aria-expanded={open || !rail}><Icon n="side" /></button><button className="findb" onClick={() => setFind(true)}><Icon n="search" /><span>ابحثي عن بند أو شاهد</span></button>
+    <div id="page"><header id="top"><button className="ib" onClick={toggle} aria-label="إظهار القائمة أو طيّها" aria-expanded={open || !slim}><Icon n="side" /></button><button className="findb" onClick={() => setFind(true)}><Icon n="search" /><span>ابحثي عن بند أو شاهد</span></button>
       {owner && <button className={'save ' + s.state} disabled={s.state !== 'error'} onClick={store.retry} aria-live="polite" title={s.err}><i />{{ idle: '', saving: 'جارٍ الحفظ', saved: 'محفوظ', error: 'لم يُحفظ. إعادة المحاولة' }[s.state]}</button>}{owner ? <><button className="btn sharb" onClick={() => setShare(true)}><Icon n="link" />مشاركة</button><button className="mini out" onClick={() => store.signOut()}>خروج</button></> : <><span className="ro">للاطلاع فقط</span>{!shareCode && <button className="mini out" onClick={() => { store.login = true; store.emit(); }}>دخول المعلمة</button>}</>}</header>
       <main id="main" ref={main} tabIndex={-1}><Guard k={h}><Suspense fallback={<Wait t="تُفتح الصفحة…" />}>{view}</Suspense></Guard></main></div>
     <nav id="tabs" aria-label="تنقل سريع"><a href="#home" aria-current={cur('home')}><Icon n="home" />الرئيسية</a><a href="#evidence" aria-current={cur('evidence')}><Icon n="box" />الشواهد</a><button className="core" onClick={() => setOpen(!open)} aria-expanded={open}><b dir="ltr">{ELEMENTS.find(x => x.n === nav)?.sym || 'Mg'}</b>الأقسام</button><a href="#analytics" aria-current={cur('analytics')}><Icon n="chart" />التحليلات</a><a href="#reports" aria-current={cur('reports')}><Icon n="doc" />التقارير</a></nav>
