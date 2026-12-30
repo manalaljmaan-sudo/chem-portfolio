@@ -5,11 +5,11 @@ import { secHref, secName } from './Atom';
 import type { ReactNode } from 'react';
 
 /* الجدول الدوري للملف: الدورات الثلاث الأولى في صورتها المختصرة ذات المجموعات الثماني.
-   الاتجاه من اليسار إلى اليمين كما في الجدول الدوري المعتمد، والنص داخل الخلايا عربي. */
+   الاتجاه من اليمين إلى اليسار بطلب المعلمة، ليوافق قراءة البنود بالعربية. */
 export const markFrom = (e: { currentTarget: HTMLElement }) => { (window as any).__from = e.currentTarget.getBoundingClientRect(); };
 export function PeriodicTable({ gap, tail }: { gap?: ReactNode; tail?: ReactNode }) {
   const e = electrons();
-  return <div className="pt" dir="ltr">
+  return <div className="pt" dir="rtl">
     {ELEMENTS.map((x, i) => {
       const s = SECTIONS.find(q => q.n === x.n), ids = s && secIds(s);
       return <a key={x.n} href={secHref(x.n)} onClick={markFrom} className={`cell sh${x.shell}` + (e[i] >= 1 ? ' full' : '')} style={{ gridColumn: x.col, gridRow: x.shell, ['--p' as any]: e[i] }}>
