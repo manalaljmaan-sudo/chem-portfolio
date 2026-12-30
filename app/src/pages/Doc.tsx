@@ -111,7 +111,7 @@ const WaitBody = ({ w }: { w: Wait }) => <><Sec t="هدف البرنامج"><p>{
   {w.how && <Sec t="آلية التنفيذ"><ol className="dol">{w.how.map(x => <li key={x}>{x}</li>)}</ol></Sec>}{w.tools && <Sec t="وسائل التنفيذ"><p className="tags">{w.tools.map(x => <span key={x} className="on">{x}</span>)}</p></Sec>}
   {w.a && <Sec t="الحضور">{w.size ? <><div className="datt" role="img" aria-label={`${w.a} حاضرة من ${w.size}`}>{Array.from({ length: w.size }, (_, i) => <i key={i} className={i < w.a! ? 'on' : ''} />)}</div><p><b>{w.a} من {w.size} طالبة</b>، أي {Math.round(w.a / w.size * 100)}% من الفصل.</p></> : <Nums l={[[w.a, 'طالبة حاضرة']]} />}</Sec>}
   {(w.ph || w.vid || !waitEv(w.n).some(e => e.priv)) && <Sec t="شواهد الحصة">{w.ph && <Shots l={w.ph} />}{w.vid && <div className="dvids">{w.vid.map(([v, t]) => <Vid key={v} v={v} t={t} />)}</div>}{!waitEv(w.n).some(e => e.priv) && <Extra k={'standby-' + w.n} item="02-04" empty={w.ph || w.vid ? undefined : 'لم تُضف شواهد لهذه الحصة بعد.'} />}</Sec>}
-  {(w.a || waitEv(w.n).some(e => e.priv)) && <Sec t={w.a ? 'استمارة التفعيل' : 'أوراق الطالبات كاملة'}>{waitEv(w.n).some(e => e.priv) ? <Extra k={'standby-' + w.n} item="02-04" /> : <Shots l={[['standby-' + w.n, 'بيانات الاستمارة، دون كشف الأسماء']]} />}</Sec>}</>;
+  {(w.a || waitEv(w.n).some(e => e.priv)) && <Sec t={w.a ? 'استمارة التفعيل' : 'الشواهد الكاملة'}>{waitEv(w.n).some(e => e.priv) ? <Extra k={'standby-' + w.n} item="02-04" /> : <Shots l={[['standby-' + w.n, 'بيانات الاستمارة، دون كشف الأسماء']]} />}</Sec>}</>;
 
 /* ---- المناوبة: عشرة إلكترونات على غلافين (2، 8)، ثم تقرير لكل مناوبة ---- */
 function Duties() {
@@ -178,7 +178,7 @@ const StratBody = ({ x }: { x: Strat }) => <><Sec t="فكرة الاستراتي
 /* ---- التقارير الفرعية ---- */
 interface Sub { side?: ReactNode; n: number; t: string; sub: string; m: [string, string][]; b: ReactNode; all: string; one: [string, string, string]; pdf: string }
 const SUBS: Record<string, Sub[]> = {
-  standby: WAITS.map(w => ({ n: w.n, t: w.t, sub: `حصة انتظار مسندة إليّ، نموذج ${w.n} من ${WAITS.length}`, m: [['الصف', w.c], ['اليوم والتاريخ', w.day + '، ' + w.h], ['المكان', w.pl || 'الفصل']], b: <WaitBody w={w} />, all: 'نماذج حصص الانتظار', one: ['الحصة', 'السابقة', 'التالية'], pdf: 'نماذج الحصص في ملف PDF' })),
+  standby: WAITS.map(w => ({ n: w.n, t: w.t, sub: `حصة انتظار مسندة إليّ، نموذج ${w.n} من ${WAITS.length}`, m: [['الصف', w.c], ['اليوم والتاريخ', w.day + '، ' + w.h], ...(w.p ? [['الحصة', w.p] as [string, string]] : []), ['المكان', w.pl || 'الفصل']], b: <WaitBody w={w} />, all: 'نماذج حصص الانتظار', one: ['الحصة', 'السابقة', 'التالية'], pdf: 'نماذج الحصص في ملف PDF' })),
   duty: DUTY.map(x => ({ n: x.n, t: `مناوبة ${x.day} ${x.h}`, sub: `المناوبة ${x.n} من ${DUTY.length}، الفصل الدراسي الأول 1448هـ`, m: [['اليوم', x.day], ['التاريخ', x.h + ' 1448هـ'], ['فريق المناوبة', 'معلمتان']], b: <DutyBody x={x} />, all: 'كل المناوبات', one: ['المناوبة', 'السابقة', 'التالية'], pdf: 'كل المناوبات في ملف PDF' })),
   strategies: STRATS.map(x => ({ side: <aside className="dfam"><Orb i={famOf(x.n)} /><p><b dir="ltr">{ORB[famOf(x.n)][0]}</b><strong>{FAM[famOf(x.n)][0]}</strong>{FAM[famOf(x.n)][1]}</p></aside>, n: x.n, t: x.t, sub: `${x.sub}، ${x.les}`, m: [['المادة', x.sub], ['الصف', x.c], ['تاريخ التنفيذ', x.h]], b: <StratBody x={x} />, all: 'كل الاستراتيجيات', one: ['التقرير', 'السابق', 'التالي'], pdf: 'كل الاستراتيجيات في ملف PDF' }))
 };
