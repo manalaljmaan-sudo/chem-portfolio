@@ -116,7 +116,7 @@
 @media print{.mast{min-height:0!important}}
 
 .dev.big{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),420px));gap:18px}.dev.big button{background:none;border-color:#0b3b3022}.dev.big .thumb{height:auto;aspect-ratio:3/4;background:#e9ebe2}.dev.big .thumb img{width:100%;height:100%;object-fit:contain}
-.k-registers .dev.big{grid-template-columns:minmax(0,1fr)}.k-registers .dev.big .thumb{aspect-ratio:auto}
+.reps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px;margin:16px 0}.reps footer{margin-top:10px;font-size:14.5px;color:var(--mut)}.k-parents .dev.big{grid-template-columns:minmax(0,1fr)}.k-parents .dev.big .thumb{aspect-ratio:auto}.k-registers .dev.big{grid-template-columns:minmax(0,1fr)}.k-registers .dev.big .thumb{aspect-ratio:auto}
 
 /* اليوم الوطني: أخضر الراية ورمل الدرعية وشريط سدو من رسم المنصة */
 .k-national{--em:#083d28;--em2:#1c7146;--gold:#d9ac52;--gold2:#8a4a1f;--sage:#efe3c8;--sage1:#f6eedb;--rule:#dccda8;--sadu:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='30'%3E%3Cpath fill='%23083d28' d='M0 0h72v30H0z'/%3E%3Cpath fill='%23d9ac52' d='M0 2h72v1.6H0zM0 26.4h72V28H0z'/%3E%3Cpath fill='%23ece0c4' d='M0 25l9-9 9 9zM36 25l9-9 9 9zM0 5l9 9 9-9zM36 5l9 9 9-9z'/%3E%3Cpath fill='%23a4472f' d='M27 5l10 10-10 10L17 15z'/%3E%3Cpath fill='%23a4472f' d='M63 5l10 10-10 10L53 15z'/%3E%3Cpath fill='%23d9ac52' d='M27 9l6 6-6 6-6-6zM63 9l6 6-6 6-6-6z'/%3E%3Cpath fill='%23083d28' d='M27 12l3 3-3 3-3-3zM63 12l3 3-3 3-3-3z'/%3E%3C/svg%3E");background:#fbf5e7}
