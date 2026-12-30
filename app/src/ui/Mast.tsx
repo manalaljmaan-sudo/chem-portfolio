@@ -12,7 +12,7 @@ const D = 'files/duties/';
 const COV: Record<string, [string, string, string]> = {
   national: ['sb5-cards', '50% 40%', 'بطاقات «عزّنا بطبعنا» لمناطق المملكة'], hero: ['hero-box', '60% 50%', 'صندوق رسائل «إلى بطل الوطن»'], stations: ['st-read', '40% 50%', 'قراءة درس البطاريات في إحدى المحطات'],
   honor: ['card-star', '50% 50%', 'بطاقة «طالبة متميزة» على غلاف الكتاب'], folders: ['cls-atoms', '50% 62%', 'نماذج الذرة من أعمال الطالبات'], books: ['cls-hive', '50% 60%', 'خلية النحل، نشاط مصحح'],
-  inquiry: ['lab-indicator', '50% 60%', 'ألوان الكاشف في مختبر المدرسة'], ai: ['cls-punnett', '50% 50%', 'طالبة تستعمل مختبر مربع بانيت'], grouping: ['cls-timer', '50% 50%', 'مؤقت العمل على السبورة'], formative: ['cls-calc', '60% 40%', 'حل مسائل النسبة المئوية بالكتلة']
+  inquiry: ['lab-indicator', '50% 60%', 'ألوان الكاشف في مختبر المدرسة'], ai: ['cls-punnett', '50% 14%', 'طالبة تستعمل مختبر مربع بانيت'], grouping: ['cls-timer', '50% 12%', 'مؤقت العمل على السبورة'], formative: ['cls-calc', '60% 40%', 'حل مسائل النسبة المئوية بالكتلة']
 };
 const SHORT: Record<string, string> = { lessons: 'إعداد الدروس', batteries: 'البطاريات', moles: 'مولات المركبات', homework: 'الواجبات', registers: 'السجلات', madrasati: 'مدرستي', standby: 'الانتظار', duty: 'المناوبة', activity: 'النشاط', national: 'اليوم الوطني', hero: 'رسالة إلى بطل', initiative: 'المبادرات', curriculum: 'توزيع المنهج', diagnostic: 'التشخيص', skills: 'المهارات', remedial: 'العلاج', enrich: 'الإثراء', folders: 'ملفات الإنجاز', books: 'التصحيح', results: 'النتائج', honor: 'التكريم', nafis: 'نافس' };
 const sib = (n: string) => DOCS.filter(d => d.item.startsWith(n + '-'));
